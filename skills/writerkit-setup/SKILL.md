@@ -23,4 +23,4 @@ metadata:
    - **Primary Programming Language:** For syntax highlighting and accent mapping.
    - **Reference Style:** (e.g., ABNT, IEEE).
 3. **Map Characters:** Configure the `literate` dictionary for the `listings` package to handle accented characters in code.
-4. **Persist State:** Save all configurations, including the **mapped commands/environments and colors**, to `./memory/memory.json` and log the completion in the `decision_log`.
+4. **Persist State:** Save all configurations, including the **mapped commands/environments and colors**, to `./memory/memory.json` (Action: `WRITE_INITIAL_STATE`) and log the completion in the `decision_log`.

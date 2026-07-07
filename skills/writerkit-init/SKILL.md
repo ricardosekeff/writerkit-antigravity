@@ -20,7 +20,7 @@ This skill orchestrates the full lifecycle of technical book production, from in
 The workflow is divided into 8 mandatory phases. **Phase 0 is required once per project.**
 
 0. **Initialization** (`writerkit-init`): **MANDATORY FIRST STEP.** 
-   - Copy the `/home/sekeff/.gemini/antigravity/skills/writerkit-init/memory/` directory to the local project root as `./memory/`.
+   - Copy the `/home/sekeff/.gemini/antigravity/skills/writerkit/writerkit-init/memory/` directory to the local project root as `./memory/`.
    - Create the following project structure:
      - `./chapters`: For chapter `.tex` files.
      - `./codes`: For code snippet `.tex` files, organized by `./codes/chapterxx/`.

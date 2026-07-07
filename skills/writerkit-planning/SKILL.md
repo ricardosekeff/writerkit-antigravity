@@ -15,4 +15,4 @@ metadata:
 1. **Review Book Metadata:** Load project goals from `./memory/memory.json`.
 2. **Generate Outline:** Create a detailed structure including conceptual sections, code snippets, and TikZ illustrations.
 3. **Set Learning Objectives:** Define what the student/reader should master by the end of the chapter.
-4. **Save Plan:** Record the approved outline in the project memory.
+4. **Save Plan:** Record the approved outline in the project memory (Action: `WRITE_CHAPTER_PLAN`).
