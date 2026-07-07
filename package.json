@@ -1,6 +1,6 @@
 {
   "name": "create-writerkit",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "CLI para inicializar projetos de livros técnicos em LaTeX com o WriterKit",
   "main": "bin/cli.js",
   "type": "module",
