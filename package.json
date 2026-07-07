@@ -1,0 +1,23 @@
+{
+  "name": "create-writerkit",
+  "version": "1.1.1",
+  "description": "CLI para inicializar projetos de livros técnicos em LaTeX com o WriterKit",
+  "main": "bin/cli.js",
+  "type": "module",
+  "bin": {
+    "create-writerkit": "bin/cli.js"
+  },
+  "keywords": [
+    "writerkit",
+    "latex",
+    "gemini",
+    "antigravity",
+    "cli"
+  ],
+  "author": "Ricardo Sekeff",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "inquirer": "^14.0.2"
+  }
+}
