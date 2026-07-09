@@ -1,40 +1,61 @@
 import fs from 'fs';
 import path from 'path';
-import os from 'os';
-import chalk from 'chalk';
 import { fileURLToPath } from 'url';
+import chalk from 'chalk';
+import os from 'os';
 
-// Configuração necessária para usar __dirname em módulos ES (type: "module")
+// Descobre o caminho absoluto do próprio pacote do NPM
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export function injectSkills() {
-  console.log(chalk.blue(`\n📦 A iniciar a injeção de skills no Antigravity...`));
+  console.log(chalk.blue(`\n⚙️  Injetando skills e workflows no Antigravity...`));
 
-  // 1. Caminho de origem: a pasta 'skills' que está dentro do nosso pacote npm
-  const sourceSkillsPath = path.join(__dirname, '..', 'skills');
+  // Aponta para a pasta 'skills' verdadeira na estrutura do pacote
+  const sourceSkillsPath = path.join(__dirname, '../skills');
+  
+  // Diretório de destino no computador do usuário
+  const homeDir = os.homedir();
+  const destSkillsPath = path.join(homeDir, '.gemini', 'antigravity', 'skills', 'writerkit');
 
-  // 2. Caminho de destino: encontrar a pasta Home (os.homedir()) do utilizador 
-  // Funciona em Windows (C:\Users\Nome), macOS (/Users/Nome) e Linux (/home/nome)
-  const targetAntigravityPath = path.join(os.homedir(), '.gemini', 'antigravity', 'skills', 'writerkit');
-
-  // Verifica se a pasta 'skills' existe no instalador para evitar erros
-  if (!fs.existsSync(sourceSkillsPath)) {
-    console.log(chalk.yellow(`   ⚠️ Aviso: A pasta 'skills' não foi encontrada no seu instalador original. A injeção foi ignorada.`));
-    return;
-  }
-
-  // 3. Garante que a árvore de diretórios de destino existe. Se não existir, cria-a.
-  if (!fs.existsSync(targetAntigravityPath)) {
-    fs.mkdirSync(targetAntigravityPath, { recursive: true });
-  }
-
-  // 4. Copia os ficheiros de forma recursiva da origem para o destino
   try {
-    // cpSync com recursive: true requer Node.js v16.7.0 ou superior
-    fs.cpSync(sourceSkillsPath, targetAntigravityPath, { recursive: true });
-    console.log(chalk.green(`   ✅ Skills injetadas com sucesso em: ${targetAntigravityPath}`));
+    // Verificação de segurança
+    if (!fs.existsSync(sourceSkillsPath)) {
+      console.warn(chalk.yellow(`   ⚠️  Aviso: Diretório 'skills' não encontrado no pacote baixado.`));
+      console.warn(chalk.gray(`      (Caminho procurado: ${sourceSkillsPath})`));
+      return;
+    }
+
+    // Cria a pasta de destino caso não exista
+    if (!fs.existsSync(destSkillsPath)) {
+      fs.mkdirSync(destSkillsPath, { recursive: true });
+    }
+
+    // Copia de forma recursiva e imprime o progresso
+    fs.cpSync(sourceSkillsPath, destSkillsPath, { 
+      recursive: true,
+      filter: (src, dest) => {
+        // Calcula o caminho relativo para exibir uma mensagem mais limpa no terminal
+        const relativePath = path.relative(sourceSkillsPath, src);
+        
+        // Evita imprimir a própria pasta raiz
+        if (relativePath) {
+          const isDirectory = fs.statSync(src).isDirectory();
+          if (isDirectory) {
+            console.log(chalk.cyan(`      📂 Estruturando: ${relativePath}`));
+          } else {
+            console.log(chalk.gray(`      📄 Instalando: ${relativePath}`));
+          }
+        }
+        
+        // Retorna true para autorizar a cópia do arquivo/diretório
+        return true; 
+      }
+    });
+
+    console.log(chalk.green(`   ✅ Processo de injeção concluído com sucesso!`));
+    
   } catch (error) {
-    console.error(chalk.red(`   ❌ Erro ao injetar as skills: ${error.message}`));
+    console.error(chalk.red(`   ❌ Erro crítico ao injetar skills: ${error.message}`));
   }
 }
