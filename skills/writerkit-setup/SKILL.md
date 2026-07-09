@@ -1,3 +1,4 @@
+---
 name: writerkit-setup
 description: Use when the user wants to initialize a new technical book project, establish editorial standards, or configure LaTeX environment pillars.
 metadata:

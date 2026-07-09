@@ -1,3 +1,4 @@
+---
 name: writerkit-planning
 description: Use when the user asks to plan, structure, or define the learning objectives and pedagogical outline for a new technical book chapter.
 metadata:

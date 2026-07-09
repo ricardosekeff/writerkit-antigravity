@@ -1,3 +1,4 @@
+---
 name: writerkit-review
 description: Use to perform a critical pedagogical and technical peer review of the drafted chapter.
 metadata:

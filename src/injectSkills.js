@@ -7,44 +7,68 @@ import os from 'os';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Função agnóstica para descobrir o diretório ativo do Antigravity
+function getAntigravityPath() {
+  const geminiDir = path.join(os.homedir(), '.gemini');
+  const defaultPath = path.join(geminiDir, 'antigravity-ide');
+
+  if (fs.existsSync(geminiDir)) {
+    const contents = fs.readdirSync(geminiDir, { withFileTypes: true });
+    
+    // Filtra todas as pastas que começam com 'antigravity'
+    const antigravityDirs = contents
+      .filter(dirent => dirent.isDirectory() && dirent.name.startsWith('antigravity'))
+      .map(dirent => dirent.name);
+
+    if (antigravityDirs.length > 0) {
+      // Prioridade 1: Estrutura nova do IDE
+      if (antigravityDirs.includes('antigravity-ide')) {
+        return path.join(geminiDir, 'antigravity-ide');
+      }
+      // Prioridade 2: Qualquer outra versão legada encontrada (ex: antigravity)
+      return path.join(geminiDir, antigravityDirs[0]);
+    }
+  }
+  
+  // Se a pasta .gemini não existir ou estiver vazia, retorna o padrão moderno
+  return defaultPath;
+}
+
 export function injectSkills() {
   console.log(chalk.blue(`\n⚙️  A injetar ecossistema no Antigravity...`));
 
-  const homeDir = os.homedir();
+  const targetPath = getAntigravityPath();
+  console.log(chalk.gray(`   🔍 Diretório alvo detetado: ${targetPath}`));
 
-  // Mapeamento de todas as pastas que precisam ir para o Antigravity
   const resourcesToInject = [
     {
       name: 'Skills',
       src: path.join(__dirname, '../skills'),
-      dest: path.join(homeDir, '.gemini', 'antigravity', 'skills')
+      dest: path.join(targetPath, 'skills')
     },
     {
       name: 'Workflows',
       src: path.join(__dirname, '../workflow'),
-      dest: path.join(homeDir, '.gemini', 'antigravity', 'workflow')
+      dest: path.join(targetPath, 'workflow')
     },
     {
       name: 'Scripts',
-      src: path.join(__dirname, '../scripts'), // Mapeia uma pasta scripts na raiz, se existir
-      dest: path.join(homeDir, '.gemini', 'antigravity', 'scripts')
+      src: path.join(__dirname, '../scripts'), 
+      dest: path.join(targetPath, 'scripts')
     }
   ];
 
   resourcesToInject.forEach(resource => {
     try {
-      // Se a pasta não existir no pacote baixado, avisa discretamente e pula
       if (!fs.existsSync(resource.src)) {
         console.warn(chalk.yellow(`   ⚠️  Aviso: Diretório '${resource.name}' não encontrado no pacote do NPM.`));
         return; 
       }
 
-      // Cria a pasta de destino no computador do utilizador
       if (!fs.existsSync(resource.dest)) {
         fs.mkdirSync(resource.dest, { recursive: true });
       }
 
-      // Copia os ficheiros e imprime o progresso
       fs.cpSync(resource.src, resource.dest, {
         recursive: true,
         filter: (src, dest) => {

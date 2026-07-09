@@ -1,3 +1,4 @@
+---
 name: writerkit-drafting
 description: Use when drafting the raw textual and conceptual content for a book chapter in LaTeX.
 metadata:

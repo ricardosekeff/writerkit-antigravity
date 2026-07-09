@@ -1,3 +1,4 @@
+---
 name: writerkit-validation
 description: Use to check LaTeX syntax, environment integrity, and run academic reference validation.
 metadata:

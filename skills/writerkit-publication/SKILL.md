@@ -1,3 +1,4 @@
+---
 name: writerkit-publication
 description: Use to finalize the chapter and update the global book index for compilation on TexPage.
 metadata:
