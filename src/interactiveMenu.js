@@ -4,8 +4,20 @@ import fs from 'fs';
 import path from 'path';
 
 export async function runInteractiveMenu() {
-  console.log(chalk.cyan('\nBem-vindo ao assistente de configuração do WriterKit! 🚀'));
-  console.log(chalk.gray('Vamos configurar os parâmetros iniciais da sua obra.\n'));
+  console.log(chalk.cyan(`
+================================================================================
+██╗    ██╗██████╗ ██╗████████╗███████╗██████╗ ██╗  ██╗██╗████████╗
+██║ █╗ ██║██╔══██╗██║╚══██╔══╝██╔════╝██╔══██╗██║ █╔╝██║╚══██╔══╝
+██║███╗██║██████╔╝██║   ██║   █████╗  ██████╔╝█████╔╝ ██║   ██║   
+████╔████║██╔══██╗██║   ██║   ██╔══╝  ██╔══██╗██╔═██╗ ██║   ██║   
+██╔╝ ╚═██║██║  ██║██║   ██║   ███████╗██║  ██║██║  ██╗██║   ██║   
+╚═╝    ╚═╝╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝   ╚═╝   
+
+                                WriterKit
+                          Autor: Ricardo Sekeff
+================================================================================
+`));
+  console.log(chalk.gray('Preparando para configurar os parâmetros iniciais do livro...\n'));
 
   const answers = await inquirer.prompt([
     {
@@ -89,6 +101,34 @@ export async function runInteractiveMenu() {
         'React (Ecossistema)',
         'SQL / Banco de Dados',
         'Outra / Múltiplas'
+      ]
+    },
+    {
+      type: 'checkbox',
+      name: 'bibliographyTypes',
+      message: 'Quais tipos de bibliografias você deseja adicionar?',
+      choices: [
+        'Livros',
+        'Artigos Científicos',
+        'Revistas',
+        'Sites'
+      ],
+      validate: (answer) => {
+        if (answer.length < 1) {
+          return 'Você deve selecionar pelo menos uma opção.';
+        }
+        return true;
+      }
+    },
+    {
+      type: 'select',
+      name: 'writingDensity',
+      message: 'Qual será a densidade da escrita dos capítulos?',
+      choices: [
+        'Muito superficial (no máximo 3 páginas por capítulo)',
+        'Superficial (no máximo 5 páginas por capítulo)',
+        'Denso (entre 10 e 15 páginas por capítulo)',
+        'Muito Denso (no mínimo 25 páginas por capítulo)'
       ]
     }
   ]);

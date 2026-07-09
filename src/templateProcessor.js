@@ -76,7 +76,7 @@ function extractLatexDNA(folderPath) {
 }
 
 export function processTemplate(templateSource, projectPath) {
-  console.log(chalk.blue(`\n📂 Processando e analisando o template fornecido...`));
+  console.log(chalk.blue(`\n[TEMPLATE] Processando e analisando o template fornecido...`));
   
   const resolvedSource = path.resolve(templateSource);
   const templateDestFolder = path.join(projectPath, 'templates');
@@ -84,19 +84,19 @@ export function processTemplate(templateSource, projectPath) {
   try {
     fs.cpSync(resolvedSource, templateDestFolder, { recursive: true });
     fs.cpSync(resolvedSource, projectPath, { recursive: true, force: true });
-    console.log(chalk.green(`   ✅ Estrutura de diretórios do template clonada com sucesso.`));
+    console.log(chalk.green(`   [OK] Estrutura de diretórios do template clonada com sucesso.`));
 
-    console.log(chalk.blue(`   🧬 Analisando arquivos .cls, .sty e .tex...`));
+    console.log(chalk.blue(`   [DNA] Analisando arquivos .cls, .sty e .tex...`));
     const templateDNA = extractLatexDNA(resolvedSource);
     
-    console.log(chalk.green(`   ✅ DNA do Template extraído:`));
+    console.log(chalk.green(`   [OK] DNA do Template extraído:`));
     console.log(chalk.gray(`      - Comandos mapeados: ${templateDNA.commands.length}`));
     console.log(chalk.gray(`      - Diretrizes/Anotações encontradas: ${templateDNA.guidelines.length}`));
 
     return templateDNA;
     
   } catch (error) {
-    console.error(chalk.red(`   ❌ Erro ao processar o template: ${error.message}`));
+    console.error(chalk.red(`   [ERRO] Ao processar o template: ${error.message}`));
     return null;
   }
 }

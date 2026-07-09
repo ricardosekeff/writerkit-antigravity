@@ -55,6 +55,9 @@ Configuração dos parâmetros iniciais do projeto.
 4. Template LaTeX próprio: selecione se você possui um template existente (arquivos .cls, .sty, etc.). Caso selecione Sim, o assistente solicitará o caminho do diretório onde o template está armazenado para copiar e analisar o código automaticamente.
 5. Confirmação de Estrutura: autorização para criar a estrutura padrão de diretórios.
 6. Exemplos de Código: define se o livro conterá blocos de código e a linguagem de programação principal (por exemplo, Python, TypeScript, Rust, C++, etc.).
+7. Fontes Bibliográficas: selecione quais tipos de referências serão adicionadas (checkboxes: Livros, Artigos Científicos, Revistas, Sites).
+8. Densidade de Escrita dos Capítulos: selecione o nível de profundidade e o tamanho estimado de cada capítulo (Muito superficial, Superficial, Denso, Muito Denso).
+
 
 ## Estrutura de Diretórios Gerada
 
@@ -124,6 +127,15 @@ Ao finalizar a execução, o create-writerkit instala automaticamente as habilid
 
 O CLI cria automaticamente a pasta venv no ambiente local. Esse ambiente isolado é preparado para rodar ferramentas auxiliares integradas com as habilidades de inteligência artificial, como scripts de validação de referências bibliográficas (reference_checker.py), garantindo que nenhuma dependência quebre no sistema global.
 
+## Histórico de Versões (Changelog)
+
+* **v1.1.7**:
+  * **Novas Perguntas de Configuração**: Adicionadas opções para escolher os tipos de bibliografias (checkboxes) e a densidade/tamanho estimado dos capítulos no menu interativo da CLI. Essas informações são salvas em `memory.json` e direcionam as habilidades de planejamento, escrita e validação dos capítulos.
+  * **Orquestração em Duas Etapas**: Atualização da habilidade `writerkit-init` para executar a inicialização e o planejamento geral da ementa (TOC) na primeira etapa, aguardar a aprovação obrigatória do usuário (Portão de Aprovação), e só então iniciar a produção individual de cada capítulo baseada nas fases do `workflow/orchestrator.md`.
+  * **Portabilidade de Caminhos**: Reconfiguração dos caminhos absolutos locais do desenvolvedor (`/home/sekeff/...`) nos arquivos de habilidades (`tools.json` e `SKILL.md`) por placeholders dinâmicos (`{{HOMEDIR}}` e `~`), que agora são resolvidos em tempo de injeção das habilidades no diretório do assistente.
+  * **Execução Independente do Reference Checker**: O script `reference_checker.py` foi reescrito para permitir execução direta via terminal (CLI) e integrado como portão de bloqueio na validação da IA caso encontre problemas em citações.
+  * **Identidade Visual e Remoção de Emojis**: Inserção de cabeçalho tridimensional em blocos ASCII art para o console da CLI e remoção completa de emojis de todas as saídas de console do programa.
+
 ## Sugestões de Melhoria e Feedback
 
 Este projeto é mantido por Ricardo Sekeff. Caso encontre falhas, tenha ideias de novas funcionalidades ou queira sugerir melhorias no processo de injeção e análise de templates LaTeX, envie uma mensagem para o endereço:
@@ -186,6 +198,9 @@ Configure the initial parameters of your project.
 4. Custom LaTeX Template: select if you have your own LaTeX template files (.cls, .sty, etc.). If you select Yes, you will be asked to provide the path to your template folder so the CLI can scan it.
 5. Structure Confirmation: confirm the generation of the default WriterKit directory tree.
 6. Code Examples: indicate if your book contains code blocks, and choose the primary programming language (for example, Python, TypeScript, Rust, C++, etc.).
+7. Bibliography Sources: select which reference types you plan to include (checkboxes: Books, Scientific Papers, Magazines, Websites).
+8. Chapter Writing Density: select the target depth and size for your chapters (Very shallow, Shallow, Dense, Very Dense).
+
 
 ## Directory Structure Generated
 
@@ -254,6 +269,15 @@ Upon successful setup, create-writerkit automatically installs essential AI skil
 ### Python Virtual Environment (venv)
 
 The CLI configures a local venv folder. This isolated environment is ready to execute assistant scripts, such as a bibliography verification script (reference_checker.py), ensuring that system-wide dependencies are not affected.
+
+## Changelog
+
+* **v1.1.7**:
+  * **New Configuration Questions**: Added choices for bibliography types (checkboxes) and chapter writing density (select menu) in the interactive CLI. This metadata is saved to `memory.json` and directs chapter planning, drafting, and validation skills.
+  * **Two-Stage Orchestration Flow**: Updated the `writerkit-init` skill to execute book initialization and general outline (TOC) planning in the first stage, wait for mandatory user approval (Approval Gate), and only then launch the individual chapter production based on the phases of `workflow/orchestrator.md`.
+  * **Path Portability**: Reconfigured developer-specific absolute paths (`/home/sekeff/...`) in skills' configurations (`tools.json` and `SKILL.md`) to dynamic placeholders (`{{HOMEDIR}}` and `~`), which are resolved during the installation of the skills into the assistant's directory.
+  * **Standalone Reference Checker**: Rewrote `reference_checker.py` to allow direct execution via command line (CLI) and integrated it as a blocking check in validation.
+  * **Branding and Emoji Cleanup**: Added a sleek 3D block-shadow ASCII art header to the CLI and removed all emojis from console outputs.
 
 ## Suggestions & Feedback
 

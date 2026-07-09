@@ -35,10 +35,10 @@ function getAntigravityPath() {
 }
 
 export function injectSkills() {
-  console.log(chalk.blue(`\n⚙️  A injetar ecossistema no Antigravity...`));
+  console.log(chalk.blue(`\n[SETUP] Injetando ecossistema no Antigravity...`));
 
   const targetPath = getAntigravityPath();
-  console.log(chalk.gray(`   🔍 Diretório alvo detetado: ${targetPath}`));
+  console.log(chalk.gray(`   [DETECTOR] Diretório alvo detetado: ${targetPath}`));
 
   const resourcesToInject = [
     {
@@ -61,7 +61,7 @@ export function injectSkills() {
   resourcesToInject.forEach(resource => {
     try {
       if (!fs.existsSync(resource.src)) {
-        console.warn(chalk.yellow(`   ⚠️  Aviso: Diretório '${resource.name}' não encontrado no pacote do NPM.`));
+        console.warn(chalk.yellow(`   [AVISO] Diretório '${resource.name}' não encontrado no pacote do NPM.`));
         return; 
       }
 
@@ -76,19 +76,46 @@ export function injectSkills() {
           if (relativePath) {
             const isDirectory = fs.statSync(src).isDirectory();
             if (isDirectory) {
-              console.log(chalk.cyan(`      📂 Estruturando: ${resource.name}/${relativePath}`));
+              console.log(chalk.cyan(`      [Pasta] Estruturando: ${resource.name}/${relativePath}`));
             } else {
-              console.log(chalk.gray(`      📄 Instalando: ${resource.name}/${relativePath}`));
+              console.log(chalk.gray(`      [Arquivo] Instalando: ${resource.name}/${relativePath}`));
             }
           }
           return true;
         }
       });
       
-      console.log(chalk.green(`   ✅ ${resource.name} injetados com sucesso!`));
+      console.log(chalk.green(`   [OK] ${resource.name} injetados com sucesso!`));
 
     } catch (error) {
-      console.error(chalk.red(`   ❌ Erro ao injetar ${resource.name}: ${error.message}`));
+      console.error(chalk.red(`   [ERRO] Ao injetar ${resource.name}: ${error.message}`));
     }
   });
+
+  // Substitui {{HOMEDIR}} nos arquivos tools.json instalados
+  try {
+    replacePlaceholders(targetPath);
+  } catch (error) {
+    console.error(chalk.red(`   [ERRO] Ao substituir placeholders: ${error.message}`));
+  }
 }
+
+function replacePlaceholders(dirPath) {
+  if (!fs.existsSync(dirPath)) return;
+  const contents = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const dirent of contents) {
+    const fullPath = path.join(dirPath, dirent.name);
+    if (dirent.isDirectory()) {
+      replacePlaceholders(fullPath);
+    } else if (dirent.isFile() && dirent.name === 'tools.json') {
+      let content = fs.readFileSync(fullPath, 'utf8');
+      if (content.includes('{{HOMEDIR}}')) {
+        const normalizedHome = os.homedir().replace(/\\/g, '/');
+        content = content.replace(/\{\{HOMEDIR\}\}/g, normalizedHome);
+        fs.writeFileSync(fullPath, content, 'utf8');
+        console.log(chalk.green(`      [PORTABILIDADE] Placeholder {{HOMEDIR}} substituído em ${path.relative(os.homedir(), fullPath)}`));
+      }
+    }
+  }
+}
+

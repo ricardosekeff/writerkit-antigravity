@@ -32,7 +32,7 @@ async function main() {
     process.exit(0);
   }
 
-  console.log(chalk.blue(`\n🚀 A construir o canteiro de obras em ./${folderName}...\n`));
+  console.log(chalk.blue(`\n[Construindo] Estruturando projeto em ./${folderName}...\n`));
   fs.mkdirSync(projectPath);
 
   // 2. CRIA A ESTRUTURA DE PASTAS
@@ -40,7 +40,7 @@ async function main() {
   folders.forEach(folder => {
     fs.mkdirSync(path.join(projectPath, folder));
   });
-  console.log(chalk.green(`   ✅ Árvore de diretórios gerada.`));
+  console.log(chalk.green(`   [OK] Árvore de diretórios gerada.`));
 
   // Cria o main.tex padrão do WriterKit
   const mainTexContent = `\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Ainda Não Definido}\n\\author{Autor}\n\n\\begin{document}\n\n\\maketitle\n\n% Ficheiro mestre gerado pelo WriterKit\n\\end{document}`;
@@ -94,6 +94,8 @@ async function main() {
       tone: userConfig.writingTone,
       language: "pt-BR",
       code_language: userConfig.hasCode ? userConfig.codeLanguage : "Nenhum",
+      bibliography_types: userConfig.bibliographyTypes,
+      writing_density: userConfig.writingDensity,
       status: "Configurado via npx",
       latex_template: userConfig.hasLatexTemplate ? `Template importado de: ${userConfig.templatePath}` : "Padrão do sistema"
     },
@@ -111,7 +113,7 @@ async function main() {
   }, null, 2);
 
   fs.writeFileSync(path.join(projectPath, 'memory', 'memory.json'), memoryJsonContent);
-  console.log(chalk.green(`   ✅ Ficheiro memory.json populado com o DNA e as Regras do seu template.`));
+  console.log(chalk.green(`   [OK] Ficheiro memory.json populado com o DNA e as Regras do seu template.`));
   
   // --- FIM DA CRIAÇÃO DA MEMÓRIA ---
 
@@ -119,8 +121,8 @@ async function main() {
   injectSkills();
   checkEnvironment(projectPath);
 
-  console.log(chalk.blue(`\n🎉 Tudo pronto, ${userConfig.bookTitle} configurado!`));
-  console.log(chalk.yellow(`👉 Próximos passos:`));
+  console.log(chalk.blue(`\n[Pronto] Tudo pronto, ${userConfig.bookTitle} configurado!`));
+  console.log(chalk.yellow(`   Próximos passos:`));
   console.log(chalk.white(`   cd ${folderName}`));
   console.log(chalk.gray(`   Abra o Gemini CLI e peça para iniciar o projeto!\n`));
 }

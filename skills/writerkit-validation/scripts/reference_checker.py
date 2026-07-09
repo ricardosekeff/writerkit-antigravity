@@ -47,3 +47,44 @@ def validate_bibtex(bibtex_content: str) -> Dict[str, str]:
             results[ref_id] = "VERIFICADA_E_VALIDA" if is_valid else "FALHA_NA_VERIFICACAO"
             
     return results
+
+if __name__ == "__main__":
+    import sys
+    import os
+    import glob
+
+    bibtex_path = None
+    if len(sys.argv) >= 2:
+        bibtex_path = sys.argv[1]
+    else:
+        # Tenta encontrar arquivos .bib no diretório atual ou subdiretórios
+        bib_files = glob.glob("*.bib") + glob.glob("chapters/*.bib") + glob.glob("configs/*.bib")
+        if bib_files:
+            bibtex_path = bib_files[0]
+            print(f"Nenhum arquivo especificado. Usando o primeiro encontrado: {bibtex_path}")
+        else:
+            print("Nenhum arquivo .bib encontrado.")
+            sys.exit(0)  # Retorna sucesso se não houver referências a verificar
+            
+    if bibtex_path and os.path.exists(bibtex_path):
+        try:
+            with open(bibtex_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            results = validate_bibtex(content)
+            print("\nResultados da Validação:")
+            print(json.dumps(results, indent=2))
+            
+            any_failed = any(status == "FALHA_NA_VERIFICACAO" for status in results.values())
+            if any_failed:
+                print("\nAlerta: Algumas referências falharam na verificação!")
+                sys.exit(1)
+            else:
+                print("\nSucesso: Todas as referências foram validadas com sucesso.")
+                sys.exit(0)
+        except Exception as e:
+            print(f"Erro ao ler o arquivo {bibtex_path}: {e}")
+            sys.exit(1)
+    else:
+        print(f"Arquivo não encontrado: {bibtex_path}")
+        sys.exit(1)
+

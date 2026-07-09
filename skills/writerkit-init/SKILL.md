@@ -17,10 +17,11 @@ This skill orchestrates the full lifecycle of technical book production, from in
 - Validating academic references against real-world databases.
 
 ## How to Use It
-The workflow is divided into 8 mandatory phases. **Phase 0 is required once per project.**
+The workflow is divided into two main stages: Book Initialization & Planning, and Chapter Production.
 
-0. **Initialization** (`writerkit-init`): **MANDATORY FIRST STEP.** 
-   - Copy the `/home/sekeff/.gemini/antigravity/skills/writerkit/writerkit-init/memory/` directory to the local project root as `./memory/`.
+### Stage I: Book Initialization & Planning
+0. **Initialization** (`/writerkit-init`): **MANDATORY FIRST STEP.** 
+   - Copy the `~/.gemini/antigravity/skills/writerkit/writerkit-init/memory/` directory to the local project root as `./memory/`.
    - Create the following project structure:
      - `./chapters`: For chapter `.tex` files.
      - `./codes`: For code snippet `.tex` files, organized by `./codes/chapterxx/`.
@@ -30,15 +31,25 @@ The workflow is divided into 8 mandatory phases. **Phase 0 is required once per 
      - `./templates`: For user-provided template models.
      - `./output`: To hold the final compilable structure for TexPage.
    - Initialize a `main.tex` in the root with capa, TOC, and basic imports.
-1. **Setup** (`/writer-setup`): Initialize project and editorial pillars in `./memory/memory.json`.
-2. **Planning** (`/writer-planning`): Outline chapter goals and structure.
-3. **Drafting** (`/writer-drafting`): Generate conceptual content in LaTeX.
-4. **Code Development** (`/writer-code`): Implement and map accents for algorithms.
-5. **Integration** (`/writer-integration`): Consolidate text, code, and TikZ diagrams.
-6. **Review** (`/writer-review`): Perform pedagogical and technical peer-review.
-7. **Validation** (`/writer-validation`): Run structural checks and reference validation.
-8. **Revision** (`/writer-revision`): Refactor based on feedback.
-9. **Publication** (`/writer-publication`): Finalize LaTeX for TexPage.
+1. **Setup & Book Planning** (`/writerkit-setup`):
+   - Initialize project and editorial pillars (tone, language, depth) in `./memory/memory.json`.
+   - Run LaTeX template DNA extraction.
+   - Plan the entire book outline (Table of Contents / TOC and list of chapters) and save it in the project memory.
+2. **User Approval Gate (MANDATORY)**:
+   - Present the overall book plan and planned TOC to the user.
+   - Stop and request explicit approval from the user. **Do NOT proceed** to individual chapter production until approval is granted and logged.
+
+### Stage II: Chapter Production Workflow
+3. **Chapter Orchestration** (`/writerkit-chapter`):
+   - For each chapter in the approved plan, execute the rigid workflow defined in `workflow/orchestrator.md`:
+     1. **Planning** (`/writerkit-planning`): Define chapter objectives, outline sections, identify code examples.
+     2. **Drafting** (`/writerkit-drafting`): Use chapter template, write conceptual content, add placeholders.
+     3. **Code Development** (`/writerkit-code`): Implement and test code examples externally (mapping accents).
+     4. **Integration** (`/writerkit-integration`): Insert validated code into chapter, add explanations.
+     5. **Review** (`/writerkit-review`): Self-review using the production checklist.
+     6. **Validation** (`/writerkit-validation`): Run validation scripts (including the Reference Checker).
+     7. **Revision** (`/writerkit-revision`): Address issues and improve clarity.
+     8. **Publication** (`/writerkit-publication`): Finalize and publish chapter.
 
 ### Mandatory Rules
 - **Structural Integrity:** ALWAYS follow the defined folder schema. Never place assets outside their designated directories.
