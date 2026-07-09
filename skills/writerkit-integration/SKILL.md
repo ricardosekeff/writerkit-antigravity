@@ -1,5 +1,5 @@
 ---
-name: writerkit-integration
+name: /writerkit-integration
 description: Use to integrate code snippets, TikZ diagrams, and images into the chapter text, replacing placeholders.
 metadata:
   triggers: content integration, TikZ diagrams, code embedding, cross-references

@@ -1,5 +1,5 @@
 ---
-name: writerkit-revision
+name: /writerkit-revision
 description: Use to refactor and improve the chapter based on review feedback and validation findings.
 metadata:
   triggers: chapter revision, feedback refactoring, style improvement, text editing

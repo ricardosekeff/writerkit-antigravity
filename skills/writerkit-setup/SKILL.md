@@ -1,5 +1,5 @@
 ---
-name: writerkit-setup
+name: /writerkit-setup
 description: Use when the user wants to initialize a new technical book project, establish editorial standards, or configure LaTeX environment pillars.
 metadata:
   triggers: project setup, editorial pillars, LaTeX configuration, template analysis, project initialization

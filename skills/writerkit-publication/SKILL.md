@@ -1,5 +1,5 @@
 ---
-name: writerkit-publication
+name: /writerkit-publication
 description: Use to finalize the chapter and update the global book index for compilation on TexPage.
 metadata:
   triggers: finalize chapter, book publication, global index update, compile ready

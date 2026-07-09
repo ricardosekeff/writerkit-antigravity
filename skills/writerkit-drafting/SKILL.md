@@ -1,5 +1,5 @@
 ---
-name: writerkit-drafting
+name: /writerkit-drafting
 description: Use when drafting the raw textual and conceptual content for a book chapter in LaTeX.
 metadata:
   triggers: chapter drafting, conceptual content, raw text generation, writing placeholders

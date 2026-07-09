@@ -1,5 +1,5 @@
 ---
-name: writerkit-review
+name: /writerkit-review
 description: Use to perform a critical pedagogical and technical peer review of the drafted chapter.
 metadata:
   triggers: peer review, chapter audit, pedagogical critique, technical verification

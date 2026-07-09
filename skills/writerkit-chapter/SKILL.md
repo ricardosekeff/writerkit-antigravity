@@ -1,5 +1,5 @@
 ---
-name: writerkit-chapter
+name: /writerkit-chapter
 description: Orchestrates the end-to-end workflow for producing a book chapter, sequentially invoking individual skills.
 metadata:
   triggers: chapter production, chapter orchestration, book writing pipeline, writerkit chapter

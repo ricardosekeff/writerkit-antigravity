@@ -1,5 +1,5 @@
 ---
-name: writerkit-init
+name: /writerkit-init
 description: Use when the user wants to start, plan, write, or publish technical and scientific books in LaTeX, requiring end-to-end orchestration of the production lifecycle.
 metadata:
   triggers: technical books, LaTeX, scientific writing, book production, academic references

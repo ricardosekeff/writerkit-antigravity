@@ -1,5 +1,5 @@
 ---
-name: writerkit-code
+name: /writerkit-code
 description: Use when the user asks to develop, validate, or insert programming code and algorithms into the LaTeX book project.
 metadata:
   triggers: code development, algorithm writing, listings configuration, code formatting, syntax highlighting
