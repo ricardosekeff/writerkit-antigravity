@@ -29,6 +29,13 @@ E execute o comando da seguinte forma:
 create-writerkit nome-do-seu-projeto
 ```
 
+### Opções da CLI
+
+* `create-writerkit .`: inicializa o projeto diretamente no diretório atual.
+* `--target <dir>`: define um diretório de destino específico para criação do projeto.
+* `--help`: exibe as instruções de uso e opções disponíveis.
+* `--version`: exibe a versão instalada do `create-writerkit`.
+
 ## Como Usar (Menu Interativo)
 
 Ao executar o comando, o assistente iniciará um questionário interativo no terminal para configurar o escopo do projeto.
@@ -109,7 +116,7 @@ Use os seguintes formatos no seu template:
 
 ## Integração com o Antigravity (Gemini CLI)
 
-Ao finalizar a execução, o create-writerkit instala automaticamente as habilidades (skills) essenciais no diretório do seu assistente Gemini local em `~/.gemini/antigravity/skills/writerkit/`:
+Ao finalizar a execução, o create-writerkit detecta automaticamente todos os diretórios `~/.gemini/antigravity*` existentes no ambiente e instala as habilidades (skills) essenciais em `<antigravity-dir>/skills/writerkit-*`:
 
 1. `writerkit-init`: orquestra as etapas de inicialização e as regras de estruturação.
 2. `writerkit-setup`: realiza o alinhamento de pilares editoriais e extração de DNA de templates.
@@ -128,6 +135,12 @@ Ao finalizar a execução, o create-writerkit instala automaticamente as habilid
 O CLI cria automaticamente a pasta venv no ambiente local. Esse ambiente isolado é preparado para rodar ferramentas auxiliares integradas com as habilidades de inteligência artificial, como scripts de validação de referências bibliográficas (reference_checker.py), garantindo que nenhuma dependência quebre no sistema global.
 
 ## Histórico de Versões (Changelog)
+
+* **v1.2.0**:
+  * **Opções de CLI e Flexibilidade de Destino**: Suporte às flags `--help`, `--version`, `--target <dir>`, inicialização no diretório atual usando `.`, validação de nomes de pasta, preenchimento automático de `\title{...}` no `main.tex` e padronização PT-BR.
+  * **Detecção Multi-diretórios e Portabilidade de Skills**: Detecção automática de todos os diretórios `~/.gemini/antigravity*`, injeção unificada dos 5 recursos canônicos (`skills/`, `workflow/`, `scripts/`, `standards/`, `memory/`), substituição de `{{TARGET_DIR}}` e `{{HOMEDIR}}`, deduplicação de arquivos e proteção contra sobrescrita de `memory.json`.
+  * **Validação de Referências e DNA LaTeX Aprimorados**: Parser BibTeX com suporte a chaves aninhadas, verificação de similaridade de títulos na CrossRef (com suporte direto a DOI e `timeout`), validação HTTP para `@online`/`@misc`, e extração balanceada de `\lstset{...}` preservando o conteúdo real.
+  * **Schema Unificado, Empacotamento e Testes**: Criação de `memory/memory.schema.json`, definição explícita de `files`, `engines` (`>=18.0.0`), `.gitignore`, remoção de código morto e suíte de testes automatizados (Node.js + Python).
 
 * **v1.1.7**:
   * **Novas Perguntas de Configuração**: Adicionadas opções para escolher os tipos de bibliografias (checkboxes) e a densidade/tamanho estimado dos capítulos no menu interativo da CLI. Essas informações são salvas em `memory.json` e direcionam as habilidades de planejamento, escrita e validação dos capítulos.
@@ -171,6 +184,13 @@ Then, run it anytime using:
 ```bash
 create-writerkit your-project-name
 ```
+
+### CLI Options
+
+* `create-writerkit .`: initializes the project directly in the current directory.
+* `--target <dir>`: specifies a custom target directory for project creation.
+* `--help`: displays usage instructions and available options.
+* `--version`: displays the installed `create-writerkit` version.
 
 ## Usage (Interactive Wizard)
 
@@ -252,7 +272,7 @@ Use these formats in your template:
 
 ## Antigravity (Gemini CLI) Integration
 
-Upon successful setup, create-writerkit automatically installs essential AI skills directly to your local Gemini assistant directory in `~/.gemini/antigravity/skills/writerkit/`:
+Upon successful setup, create-writerkit automatically detects all `~/.gemini/antigravity*` directories in your environment and installs essential AI skills directly into `<antigravity-dir>/skills/writerkit-*`:
 
 1. `writerkit-init`: orchestrates project creation steps and folder structures.
 2. `writerkit-setup`: aligns editorial standards and extracts LaTeX template DNA.
@@ -271,6 +291,12 @@ Upon successful setup, create-writerkit automatically installs essential AI skil
 The CLI configures a local venv folder. This isolated environment is ready to execute assistant scripts, such as a bibliography verification script (reference_checker.py), ensuring that system-wide dependencies are not affected.
 
 ## Changelog
+
+* **v1.2.0**:
+  * **CLI Options & Target Flexibility**: Added support for `--help`, `--version`, `--target <dir>`, initializing directly in the current directory with `.`, folder name validation, automatic `\title{...}` population in `main.tex`, and PT-BR consistency.
+  * **Multi-directory Skill Injection & Portability**: Automatic detection of all `~/.gemini/antigravity*` directories, unified injection of all 5 canonical directories (`skills/`, `workflow/`, `scripts/`, `standards/`, `memory/`), `{{TARGET_DIR}}` and `{{HOMEDIR}}` placeholder resolution, file deduplication, and protection against overwriting `memory.json`.
+  * **Enhanced Reference Checker & LaTeX DNA Extraction**: Nested-brace BibTeX parser, CrossRef title similarity matching (with direct DOI support and timeouts), HTTP validation for `@online`/`@misc`, and balanced-brace `\lstset{...}` extraction preserving real configuration content.
+  * **Unified Schema, Packaging & Automated Tests**: Added `memory/memory.schema.json`, npm `files` allowlist, Node.js engine requirement (`>=18.0.0`), `.gitignore`, dead-code cleanup, and automated test suites (Node.js + Python).
 
 * **v1.1.7**:
   * **New Configuration Questions**: Added choices for bibliography types (checkboxes) and chapter writing density (select menu) in the interactive CLI. This metadata is saved to `memory.json` and directs chapter planning, drafting, and validation skills.

@@ -1,5 +1,5 @@
 ---
-name: /writerkit-init
+name: writerkit-init
 description: Use when the user wants to start, plan, write, or publish technical and scientific books in LaTeX, requiring end-to-end orchestration of the production lifecycle.
 metadata:
   triggers: technical books, LaTeX, scientific writing, book production, academic references
@@ -21,8 +21,8 @@ The workflow is divided into two main stages: Book Initialization & Planning, an
 
 ### Stage I: Book Initialization & Planning
 0. **Initialization** (`/writerkit-init`): **MANDATORY FIRST STEP.** 
-   - Copy the `~/.gemini/antigravity/skills/writerkit/writerkit-init/memory/` directory to the local project root as `./memory/`.
-   - Create the following project structure:
+   - **NEVER overwrite** `./memory/memory.json` if it already exists (for instance, when initialized via `npx create-writerkit`). Only create `./memory/` and copy the template `{{TARGET_DIR}}/skills/writerkit-init/memory/memory.json` to `./memory/memory.json` if `./memory/memory.json` does not yet exist.
+   - Only create missing project directories without overwriting existing files (`main.tex`, etc.):
      - `./chapters`: For chapter `.tex` files.
      - `./codes`: For code snippet `.tex` files, organized by `./codes/chapterxx/`.
      - `./images`: For `png`, `svg`, and `tikz` files, organized by `./images/chapterxx/`.
@@ -30,7 +30,7 @@ The workflow is divided into two main stages: Book Initialization & Planning, an
      - `./configs`: For `.cls` and `.sty` configuration files.
      - `./templates`: For user-provided template models.
      - `./output`: To hold the final compilable structure for TexPage.
-   - Initialize a `main.tex` in the root with capa, TOC, and basic imports.
+   - Initialize a `main.tex` in the root with cover, TOC, and basic imports only if `main.tex` does not already exist.
 1. **Setup & Book Planning** (`/writerkit-setup`):
    - Initialize project and editorial pillars (tone, language, depth) in `./memory/memory.json`.
    - Run LaTeX template DNA extraction.
@@ -41,12 +41,12 @@ The workflow is divided into two main stages: Book Initialization & Planning, an
 
 ### Stage II: Chapter Production Workflow
 3. **Chapter Orchestration** (`/writerkit-chapter`):
-   - For each chapter in the approved plan, execute the rigid workflow defined in `workflow/orchestrator.md`:
+   - For each chapter in the approved plan, execute the rigid workflow defined in `{{TARGET_DIR}}/workflow/orchestrator.md`:
      1. **Planning** (`/writerkit-planning`): Define chapter objectives, outline sections, identify code examples.
      2. **Drafting** (`/writerkit-drafting`): Use chapter template, write conceptual content, add placeholders.
      3. **Code Development** (`/writerkit-code`): Implement and test code examples externally (mapping accents).
      4. **Integration** (`/writerkit-integration`): Insert validated code into chapter, add explanations.
-     5. **Review** (`/writerkit-review`): Self-review using the production checklist.
+     5. **Review** (`/writerkit-review`): Self-review using the production checklist (`{{TARGET_DIR}}/standards/checklists.md`).
      6. **Validation** (`/writerkit-validation`): Run validation scripts (including the Reference Checker).
      7. **Revision** (`/writerkit-revision`): Address issues and improve clarity.
      8. **Publication** (`/writerkit-publication`): Finalize and publish chapter.

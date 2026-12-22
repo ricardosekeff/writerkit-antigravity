@@ -1,17 +1,25 @@
 {
   "project": {
     "title": "Ainda Não Definido",
+    "type": "Pendente",
     "tone": "Pendente",
     "language": "Pendente",
     "code_language": "Pendente",
     "bibliography_types": [],
-    "writing_density": "Pendente",
     "bibliography_standard": "Pendente",
+    "writing_density": "Pendente",
+    "visual_style": "Pendente",
     "status": "Ready for Setup",
     "latex_template": "Pendente"
   },
+  "template_dna": {
+    "allowed_commands": [],
+    "allowed_environments": [],
+    "official_colors": []
+  },
   "latex_config": {
-    "listings_literate": ""
+    "listings_literate": "",
+    "listings_setup": ""
   },
   "chapters": [],
   "decision_log": []

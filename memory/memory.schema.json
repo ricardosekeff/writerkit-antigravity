@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://writerkit.local/schemas/memory.schema.json",
+  "title": "WriterKit Project Memory Schema",
+  "description": "Esquema oficial e unificado do arquivo memory.json utilizado pelo WriterKit para manter metadados editoriais, DNA de templates LaTeX, configuração de listings, progresso de capítulos e log de decisões.",
+  "type": "object",
+  "required": [
+    "project",
+    "template_dna",
+    "latex_config",
+    "chapters",
+    "decision_log"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "type": "object",
+      "description": "Metadados globais e diretrizes editoriais do projeto.",
+      "required": [
+        "title",
+        "type",
+        "tone",
+        "language",
+        "code_language",
+        "bibliography_types",
+        "bibliography_standard",
+        "writing_density",
+        "visual_style",
+        "status",
+        "latex_template"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título oficial da obra."
+        },
+        "type": {
+          "type": "string",
+          "description": "Tipo ou categoria da obra (ex.: Livro Técnico, Apostila, Monografia, Artigo)."
+        },
+        "tone": {
+          "type": "string",
+          "description": "Tom e personalidade editorial do texto (ex.: Formal, Didático, Acadêmico, Crítico)."
+        },
+        "language": {
+          "type": "string",
+          "description": "Idioma principal da obra (ex.: pt-BR, en-US)."
+        },
+        "code_language": {
+          "type": "string",
+          "description": "Linguagem de programação principal utilizada nos exemplos de código (ou 'Nenhum' quando não aplicável)."
+        },
+        "bibliography_types": {
+          "type": "array",
+          "description": "Tipos de fontes bibliográficas permitidas nas citações (ex.: Livros, Artigos Científicos, Documentação Oficial).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bibliography_standard": {
+          "type": "string",
+          "description": "Norma bibliográfica adotada para citações e referências (ex.: ABNT, IEEE, APA)."
+        },
+        "writing_density": {
+          "type": "string",
+          "description": "Densidade e extensão alvo dos capítulos (ex.: Muito Superficial, Superficial, Denso, Muito Denso)."
+        },
+        "visual_style": {
+          "type": "string",
+          "description": "Padrão visual para figuras, diagramas e elementos gráficos (ex.: TikZ minimalista, paleta monocromática)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado atual do projeto no fluxo editorial (ex.: Ready for Setup, Configurado via npx, Em Produção)."
+        },
+        "latex_template": {
+          "type": "string",
+          "description": "Identificação ou caminho do template LaTeX (.tex, .cls, .sty) adotado."
+        }
+      }
+    },
+    "template_dna": {
+      "type": "object",
+      "description": "Elementos estruturais extraídos do template LaTeX que delimitam comandos, ambientes e cores permitidos.",
+      "required": [
+        "allowed_commands",
+        "allowed_environments",
+        "official_colors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "allowed_commands": {
+          "type": "array",
+          "description": "Lista de comandos LaTeX personalizados permitidos pelo template.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowed_environments": {
+          "type": "array",
+          "description": "Lista de ambientes LaTeX (\\begin{...}...\\end{...}) permitidos pelo template.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "official_colors": {
+          "type": "array",
+          "description": "Lista de nomes ou definições de cores oficiais extraídas do template.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "latex_config": {
+      "type": "object",
+      "description": "Configurações técnicas de LaTeX para renderização de blocos de código e acentuação.",
+      "required": [
+        "listings_literate",
+        "listings_setup"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listings_literate": {
+          "type": "string",
+          "description": "Mapeamento 'literate' do pacote listings para suportar caracteres especiais e acentuados em blocos de código."
+        },
+        "listings_setup": {
+          "type": "string",
+          "description": "Bloco ou diretiva de configuração do pacote listings (\\lstset{...}) extraída ou definida para o projeto."
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "description": "Lista ordenada de capítulos da obra com seu planejamento, progresso e status de validação.",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Número ou identificador sequencial do capítulo (ex.: 1, 2, 'A')."
+          },
+          "title": {
+            "type": "string",
+            "description": "Título ou tópico do capítulo."
+          },
+          "status": {
+            "type": "string",
+            "description": "Estado atual do capítulo no pipeline (ex.: Planned, Drafting, Drafted, Reviewed, Completed)."
+          },
+          "validation": {
+            "type": "string",
+            "description": "Resultado da etapa de validação técnica e bibliográfica (ex.: Pending, Approved, FAILED)."
+          },
+          "outline": {
+            "type": [
+              "array",
+              "string",
+              "object"
+            ],
+            "description": "Estrutura detalhada (seções, subseções, exemplos e diagramas) planejada para o capítulo."
+          }
+        }
+      }
+    },
+    "decision_log": {
+      "type": "array",
+      "description": "Histórico cronológico de decisões editoriais, regras do template, transições de fase e registros de erro.",
+      "items": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "phase"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Data e hora do evento no formato ISO 8601."
+          },
+          "phase": {
+            "type": "string",
+            "description": "Fase do pipeline ou origem do registro (ex.: Initial Setup, Template Guidelines, Drafting & Research)."
+          },
+          "status": {
+            "type": "string",
+            "description": "Resultado ou classificação do evento (ex.: SUCCESS, FAILED, MANDATORY RULE)."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Descrição detalhada da decisão, diretriz ou observação registrada."
+          },
+          "topic": {
+            "type": "string",
+            "description": "Tópico ou capítulo específico associado ao registro, quando aplicável."
+          },
+          "error_log": {
+            "type": "string",
+            "description": "Mensagem ou rastreamento de erro registrado em caso de falha na execução."
+          }
+        }
+      }
+    }
+  }
+}

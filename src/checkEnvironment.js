@@ -3,7 +3,7 @@ import path from 'path';
 import chalk from 'chalk';
 
 export function checkEnvironment(projectPath) {
-  console.log(chalk.blue(`\n[PYTHON] A verificar as dependências do sistema...`));
+  console.log(chalk.blue(`\n[PYTHON] Verificando as dependências do sistema...`));
 
   let pythonCmd = 'python3';
   let pythonDetected = false;
@@ -17,7 +17,7 @@ export function checkEnvironment(projectPath) {
       execSync(`${pythonCmd} --version`, { stdio: 'ignore' });
       pythonDetected = true;
     } catch (err2) {
-      console.log(chalk.yellow(`   [AVISO] O Python 3 não foi detetado no seu sistema.`));
+      console.log(chalk.yellow(`   [AVISO] O Python 3 não foi detectado no seu sistema.`));
       console.log(chalk.yellow(`           A validação de referências (reference_checker.py) requer o Python para funcionar.`));
       return;
     }
@@ -25,11 +25,11 @@ export function checkEnvironment(projectPath) {
 
   try {
     const pythonVersion = execSync(`${pythonCmd} --version`).toString().trim();
-    console.log(chalk.green(`   [OK] Python detetado: ${pythonVersion}`));
+    console.log(chalk.green(`   [OK] Python detectado: ${pythonVersion}`));
 
     // Caminho para o novo ambiente virtual dentro do projeto do livro
     const venvPath = path.join(projectPath, 'venv');
-    console.log(chalk.blue(`   [VENV] A preparar o ambiente virtual em ./venv...`));
+    console.log(chalk.blue(`   [VENV] Preparando o ambiente virtual em ./venv...`));
     
     // Cria o ambiente virtual
     execSync(`${pythonCmd} -m venv "${venvPath}"`);
