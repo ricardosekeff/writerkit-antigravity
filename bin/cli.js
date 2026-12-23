@@ -2,6 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import chalk from 'chalk';
 import { runInteractiveMenu } from '../src/interactiveMenu.js';
@@ -28,12 +29,14 @@ Argumentos:
 Opções:
   -h, --help             Exibe esta mensagem de ajuda e sai
   -v, --version          Exibe a versão do CLI e sai
+  --visual               Inicia o Visual WriterKit (editora interativa 16-bit no navegador)
   --target <dir>         Define o diretório alvo para injeção de skills, workflows e scripts
 
 Exemplos:
   npx create-writerkit meu-livro
   npx create-writerkit .
   npx create-writerkit meu-livro --target ~/.gemini/antigravity-ide
+  npx create-writerkit --visual
 `);
 }
 
@@ -42,6 +45,7 @@ function parseArgs(argv) {
   let targetDir = undefined;
   let showHelp = false;
   let showVersion = false;
+  let launchVisual = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -50,6 +54,8 @@ function parseArgs(argv) {
       showHelp = true;
     } else if (arg === '-v' || arg === '--version') {
       showVersion = true;
+    } else if (arg === '--visual') {
+      launchVisual = true;
     } else if (arg === '--target') {
       const next = argv[i + 1];
       if (!next || next.startsWith('-')) {
@@ -73,7 +79,7 @@ function parseArgs(argv) {
     }
   }
 
-  return { folderName, targetDir, showHelp, showVersion, error: null };
+  return { folderName, targetDir, showHelp, showVersion, launchVisual, error: null };
 }
 
 function validateFolderName(folderName) {
@@ -118,6 +124,16 @@ async function main() {
   if (parsed.showVersion) {
     console.log(getPackageVersion());
     process.exit(0);
+  }
+
+  if (parsed.launchVisual) {
+    const visualStarter = path.join(__dirname, '../visual-app/start.js');
+    const child = spawn(process.execPath, [visualStarter], { stdio: 'inherit' });
+    child.on('exit', (code, signal) => {
+      if (signal) process.kill(process.pid, signal);
+      process.exit(code ?? 0);
+    });
+    return;
   }
 
   if (parsed.folderName === null) {

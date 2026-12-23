@@ -156,26 +156,26 @@ O repositório inclui também o **Visual WriterKit** (`visual-app/`), uma aplica
 
 ### Como Executar o Visual WriterKit Localmente
 
+Via `npx` / instalação global (o ambiente Python em `~/.writerkit/visual-venv` é preparado automaticamente na primeira execução):
+
 ```bash
-# 1. Instalar dependências do frontend e gerar o build
+export GEMINI_API_KEY="sua_chave_aqui"   # opcional (Modo Demo funciona sem chave)
+npx create-writerkit --visual            # Acesse http://localhost:8765
+# ou, se instalado globalmente (npm install -g create-writerkit):
+writerkit-visual
+```
+
+A partir do repositório local (desenvolvimento):
+
+```bash
 cd visual-app/frontend && npm install && npm run build && cd ../..
-
-# 2. Preparar o ambiente Python do backend
-python3 -m venv visual-app/backend/.venv
-visual-app/backend/.venv/bin/pip install -r visual-app/backend/requirements.txt
-
-# 3. (Opcional para Modo Antigravity SDK) Exportar sua chave Gemini
-export GEMINI_API_KEY="sua_chave_aqui"
-
-# 4. Iniciar o Visual WriterKit em localhost
 npm run visual        # Acesse http://localhost:8765
-# ou modo desenvolvimento com hot-reload:
-npm run visual:dev    # Acesse http://localhost:5173
+npm run visual:dev    # Hot-reload em http://localhost:5173
 ```
 
 ## Histórico de Versões (Changelog)
 
-* **visual-writerkit (em desenvolvimento)**:
+* **v1.3.0**:
   * **Editora 16-bit no Navegador (Phaser 3 + FastAPI + Antigravity SDK):** visualização completa dos 10 agentes com pathfinding A*, fila de espera anti-corrida, controle de velocidade (`0.5x`–`3x`), modo **Chefe Preguiçoso** com balão de grito e temáticas **Escritório** / **Super-Heróis** com spritesheets de 4 direções e mesas personalizadas.
   * **Fase I Completa + Pré-visualização de Template + Diálogo:** formulário completo na lateral esquerda com upload/diretório de template existente ou criação de template do zero com pré-visualização e aprovação, respeito exato à quantidade de capítulos solicitada e diálogo livre com o Chefe antes da aprovação.
   * **Harness Agêntico Avançado:** streaming de pensamentos (`response.thoughts`) e `tool_calls` ao vivo, loop de auto-correção (`validation` ↔ `revision`, limite de 3 ciclos), geração garantida de `main.pdf` no pacote `.zip`, prateleira de arquivo somente leitura e pausa automática na **Cafeteria** com relógio analógico em erros `RESOURCE_EXHAUSTED` / `HTTP 429`.
@@ -356,26 +356,26 @@ This repository also ships **Visual WriterKit** (`visual-app/`), a local `localh
 
 ### Running Visual WriterKit Locally
 
+Via `npx` / global install (the Python environment at `~/.writerkit/visual-venv` is automatically bootstrapped on first run):
+
 ```bash
-# 1. Install frontend dependencies and build
+export GEMINI_API_KEY="your_api_key_here"   # optional (Demo Mode works without a key)
+npx create-writerkit --visual               # Open http://localhost:8765
+# or, when installed globally (npm install -g create-writerkit):
+writerkit-visual
+```
+
+From the local repository (development):
+
+```bash
 cd visual-app/frontend && npm install && npm run build && cd ../..
-
-# 2. Set up the backend Python virtual environment
-python3 -m venv visual-app/backend/.venv
-visual-app/backend/.venv/bin/pip install -r visual-app/backend/requirements.txt
-
-# 3. (Optional for Antigravity SDK Mode) Export your Gemini API key
-export GEMINI_API_KEY="your_api_key_here"
-
-# 4. Launch Visual WriterKit on localhost
 npm run visual        # Open http://localhost:8765
-# or dev mode with Vite hot reload:
-npm run visual:dev    # Open http://localhost:5173
+npm run visual:dev    # Hot reload at http://localhost:5173
 ```
 
 ## Changelog
 
-* **visual-writerkit (in development)**:
+* **v1.3.0**:
   * **16-bit Browser Editorial Office (Phaser 3 + FastAPI + Antigravity SDK):** full 10-agent visualization with A* pathfinding, race-free desk waiting, adjustable speed (`0.5x`–`3x`), **Lazy Boss** shout-balloon mode, and switchable **Office** / **Super-Heroes** 4-direction spritesheets with custom desks.
   * **Complete Stage I + Template Preview + Dialogue:** left-sidebar configuration form supporting existing template upload/directory or from-scratch template creation with preview & approval, exact chapter count enforcement, and conversational approval gates.
   * **Advanced Agentic Harness:** live `response.thoughts` & `tool_calls` streaming, 3-cycle self-correction loop (`validation` ↔ `revision`), guaranteed `main.pdf` generation in `.zip` packages, read-only archive bookshelf, and automatic **Cafeteria** break with analog clock on `RESOURCE_EXHAUSTED` / `HTTP 429`.

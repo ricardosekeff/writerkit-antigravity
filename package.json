@@ -1,11 +1,12 @@
 {
   "name": "create-writerkit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "CLI para inicializar projetos de livros técnicos em LaTeX com o WriterKit",
   "main": "bin/cli.js",
   "type": "module",
   "bin": {
-    "create-writerkit": "bin/cli.js"
+    "create-writerkit": "bin/cli.js",
+    "writerkit-visual": "visual-app/start.js"
   },
   "files": [
     "bin/",
@@ -17,6 +18,13 @@
     "workflow/",
     "memory/",
     "standards/",
+    "visual-app/start.js",
+    "visual-app/backend/",
+    "!visual-app/backend/.venv/**",
+    "!visual-app/backend/workspace/**",
+    "!visual-app/backend/__pycache__/**",
+    "!visual-app/backend/test_backend.py",
+    "visual-app/frontend/dist/",
     "README.md"
   ],
   "engines": {
@@ -26,7 +34,8 @@
     "start": "node bin/cli.js",
     "test": "node --test",
     "visual": "node visual-app/start.js",
-    "visual:dev": "node visual-app/start.js --dev"
+    "visual:dev": "node visual-app/start.js --dev",
+    "prepublishOnly": "cd visual-app/frontend && npm run build && cd ../.. && npm test"
   },
   "keywords": [
     "writerkit",

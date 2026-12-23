@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -38,7 +39,13 @@ class BookStore:
     """Manages active desk book and permanently archived shelf books."""
 
     def __init__(self, workspace_dir: Optional[Path] = None, latex_timeout: int = 20) -> None:
-        base = Path(workspace_dir) if workspace_dir else Path(__file__).resolve().parent / "workspace"
+        env_ws = os.environ.get("WRITERKIT_WORKSPACE_DIR", "").strip()
+        if workspace_dir is not None:
+            base = Path(workspace_dir)
+        elif env_ws:
+            base = Path(env_ws).expanduser()
+        else:
+            base = Path(__file__).resolve().parent / "workspace"
         self.workspace_dir: Path = base
         self.active_dir: Path = self.workspace_dir / "active"
         self.archive_dir: Path = self.workspace_dir / "archive"
