@@ -134,7 +134,51 @@ Ao finalizar a execução, o create-writerkit detecta automaticamente todos os d
 
 O CLI cria automaticamente a pasta venv no ambiente local. Esse ambiente isolado é preparado para rodar ferramentas auxiliares integradas com as habilidades de inteligência artificial, como scripts de validação de referências bibliográficas (reference_checker.py), garantindo que nenhuma dependência quebre no sistema global.
 
+## Visual WriterKit — Editora 16-bit no Navegador
+
+O repositório inclui também o **Visual WriterKit** (`visual-app/`), uma aplicação local em `localhost` que representa visualmente os 10 agentes do WriterKit trabalhando em uma editora de livros com estética pixel-art top-down 16-bit (*The Legend of Zelda: A Link to the Past*).
+
+### Principais Recursos do Visual WriterKit
+
+* **Frontend 100% JavaScript no navegador (`visual-app/frontend`):** construído com **Phaser 3**, **EasyStar.js** (pathfinding A*) e **Vite**.
+* **Duas temáticas de personagens intercambiáveis em tempo real:** seletor no topo para alternar entre **🏢 Escritório** (executivos da editora) e **🦸 Super-Heróis**, mantendo o cenário intacto. Os 10 personagens seguem proporção 50/50 (5 homens e 5 mulheres), com nomes brasileiros sorteados aleatoriamente a cada carregamento, spritesheets de 4 direções (frente, costas, perfil esquerdo e direito), caminhada animada e 3 quadros trabalhando em mesas personalizadas.
+* **Movimentação sincronizada e regra de espera:** cada agente trabalha na própria mesa (ficando imóvel quando ocioso), caminha até a mesa do colega para trocar informações e aguarda caso o destinatário esteja ausente, sem condições de corrida.
+* **Modo Chefe Preguiçoso:** toggle no topo (`😴 Chefe Preguiçoso`) em que o Chefe não sai da sua sala — ele chama os agentes com um balão em formato de grito com várias pontas, e o agente vai até a sala do Chefe para receber instruções.
+* **Lateral Esquerda dedicada (Setup Completo + Markdown + Pensamentos ao Vivo):**
+  * Formulário completo da **Fase I** do WriterKit (título, tipo, tom, escolha entre **criar template do zero com pré-visualização e aprovação** ou **enviar arquivos/diretório de template existente**, idioma, padrão bibliográfico, exemplos de código, fontes bibliográficas, densidade e quantidade exata de capítulos).
+  * **Leitor de mensagens em Markdown** ao passar o mouse sobre qualquer personagem ou balão (balões sobre a cabeça exibem prévia compacta com reticências).
+  * **Streaming de pensamentos e ferramentas ao vivo** (`response.thoughts` e `response.tool_calls` do Antigravity SDK).
+  * **Diálogo interativo no Portão de Aprovação:** o Chefe responde perguntas e aciona revisões na ementa antes de avançar para a produção.
+* **Loop de auto-correção (`validation` ↔ `revision`, até 3 ciclos):** validação estrutural determinística de ambientes LaTeX (`\begin`/`\end` e placeholders) combinada com a execução real do `reference_checker.py`.
+* **Cafeteria automática em `RESOURCE_EXHAUSTED` (HTTP 429):** ao atingir limite de cota/rate-limit no Antigravity (via exceção ou log do SDK), toda a equipe vai para a **Cafeteria** tomar café com movimentação aleatória enquanto um **relógio de ponteiros analógico** exibe a hora real e o tempo exato de retorno informado pelo provedor (ou *Indeterminado* quando não informado).
+* **Ciclo completo do livro e PDF automático:** após todos os agentes finalizarem, o livro aparece sobre a mesa de entrega na sala do Chefe para download (`.zip` contendo fontes LaTeX + `main.pdf` compilado via `latexmk`/`pdflatex` ou gerado automaticamente via `fpdf2`), aceita comentários de revisão e pode ser arquivado definitivamente na **Prateleira** (somente leitura).
+* **Backend Python (`visual-app/backend`):** FastAPI + WebSocket + **Google Antigravity SDK (`google-antigravity`)** com suporte a **Modo Real (SDK)** e **Modo Demo/Simulação**.
+
+### Como Executar o Visual WriterKit Localmente
+
+```bash
+# 1. Instalar dependências do frontend e gerar o build
+cd visual-app/frontend && npm install && npm run build && cd ../..
+
+# 2. Preparar o ambiente Python do backend
+python3 -m venv visual-app/backend/.venv
+visual-app/backend/.venv/bin/pip install -r visual-app/backend/requirements.txt
+
+# 3. (Opcional para Modo Antigravity SDK) Exportar sua chave Gemini
+export GEMINI_API_KEY="sua_chave_aqui"
+
+# 4. Iniciar o Visual WriterKit em localhost
+npm run visual        # Acesse http://localhost:8765
+# ou modo desenvolvimento com hot-reload:
+npm run visual:dev    # Acesse http://localhost:5173
+```
+
 ## Histórico de Versões (Changelog)
+
+* **visual-writerkit (em desenvolvimento)**:
+  * **Editora 16-bit no Navegador (Phaser 3 + FastAPI + Antigravity SDK):** visualização completa dos 10 agentes com pathfinding A*, fila de espera anti-corrida, controle de velocidade (`0.5x`–`3x`), modo **Chefe Preguiçoso** com balão de grito e temáticas **Escritório** / **Super-Heróis** com spritesheets de 4 direções e mesas personalizadas.
+  * **Fase I Completa + Pré-visualização de Template + Diálogo:** formulário completo na lateral esquerda com upload/diretório de template existente ou criação de template do zero com pré-visualização e aprovação, respeito exato à quantidade de capítulos solicitada e diálogo livre com o Chefe antes da aprovação.
+  * **Harness Agêntico Avançado:** streaming de pensamentos (`response.thoughts`) e `tool_calls` ao vivo, loop de auto-correção (`validation` ↔ `revision`, limite de 3 ciclos), geração garantida de `main.pdf` no pacote `.zip`, prateleira de arquivo somente leitura e pausa automática na **Cafeteria** com relógio analógico em erros `RESOURCE_EXHAUSTED` / `HTTP 429`.
 
 * **v1.2.0**:
   * **Opções de CLI e Flexibilidade de Destino**: Suporte às flags `--help`, `--version`, `--target <dir>`, inicialização no diretório atual usando `.`, validação de nomes de pasta, preenchimento automático de `\title{...}` no `main.tex` e padronização PT-BR.
@@ -290,7 +334,51 @@ Upon successful setup, create-writerkit automatically detects all `~/.gemini/ant
 
 The CLI configures a local venv folder. This isolated environment is ready to execute assistant scripts, such as a bibliography verification script (reference_checker.py), ensuring that system-wide dependencies are not affected.
 
+## Visual WriterKit — 16-bit Editorial Office in the Browser
+
+This repository also ships **Visual WriterKit** (`visual-app/`), a local `localhost` application that visualizes all 10 WriterKit agents working inside a 16-bit top-down pixel-art publishing house (*The Legend of Zelda: A Link to the Past* style).
+
+### Key Features
+
+* **100% JavaScript Browser Frontend (`visual-app/frontend`):** powered by **Phaser 3**, **EasyStar.js** (A* pathfinding), and **Vite**.
+* **Two live-switchable character themes:** top-bar selector to switch between **🏢 Office** (publishing executives) and **🦸 Super-Heroes** without changing the office scenery. Balanced 50/50 cast (5 men, 5 women) with randomized Brazilian Portuguese names per load, 4-direction spritesheets (front, back, left, right), walking animations, and 3-frame working animations on custom role-specific desks.
+* **Synchronized movement & waiting rule:** agents animate while working, stay completely still when idle, walk to colleagues' desks to exchange information, wait when a recipient is away, and prevent race conditions/deadlocks.
+* **Lazy Boss toggle (`😴 Chefe Preguiçoso`):** when enabled, the Boss stays seated and summons agents with a spiky comic-style shout balloon so they walk to the Boss's office.
+* **Dedicated Left Sidebar (Full Stage I Setup + Markdown + Live Thoughts):**
+  * Complete WriterKit Stage I configuration form (title, book type, writing tone, **create template from scratch with live preview & approval** vs **upload existing template files/directory**, language, bibliography standard, code examples, allowed bibliography types, density, and exact chapter count).
+  * Full **Markdown message reader** on character/bubble hover (compact ellipsis previews over sprites).
+  * **Live thought & tool-call streaming** (`response.thoughts` / `response.tool_calls` from the Antigravity SDK).
+  * **Interactive Approval Gate dialogue:** the Boss answers questions and triggers syllabus revisions before proceeding to production.
+* **Self-Correction Loop (`validation` ↔ `revision`, up to 3 cycles):** deterministic LaTeX `\begin`/`\end` & placeholder checks paired with `reference_checker.py`.
+* **Automatic Cafeteria Break on `RESOURCE_EXHAUSTED` (HTTP 429):** sends the whole team to the **Cafeteria** with random wandering while a real-time **analog clock** displays current time and the exact provider retry countdown (or *Indeterminate* when unspecified).
+* **Full Book Lifecycle & Automatic PDF:** book appears on the Boss's delivery desk only after all agents finish, downloads as `.zip` with LaTeX sources + `main.pdf` (`latexmk`/`pdflatex` or automatic `fpdf2` fallback), supports review feedback loops, and archives permanently (read-only) to the **Bookshelf**.
+* **Python Backend (`visual-app/backend`):** FastAPI + WebSocket + **Google Antigravity SDK (`google-antigravity`)** supporting both **Real SDK Mode** and **Demo/Simulation Mode**.
+
+### Running Visual WriterKit Locally
+
+```bash
+# 1. Install frontend dependencies and build
+cd visual-app/frontend && npm install && npm run build && cd ../..
+
+# 2. Set up the backend Python virtual environment
+python3 -m venv visual-app/backend/.venv
+visual-app/backend/.venv/bin/pip install -r visual-app/backend/requirements.txt
+
+# 3. (Optional for Antigravity SDK Mode) Export your Gemini API key
+export GEMINI_API_KEY="your_api_key_here"
+
+# 4. Launch Visual WriterKit on localhost
+npm run visual        # Open http://localhost:8765
+# or dev mode with Vite hot reload:
+npm run visual:dev    # Open http://localhost:5173
+```
+
 ## Changelog
+
+* **visual-writerkit (in development)**:
+  * **16-bit Browser Editorial Office (Phaser 3 + FastAPI + Antigravity SDK):** full 10-agent visualization with A* pathfinding, race-free desk waiting, adjustable speed (`0.5x`–`3x`), **Lazy Boss** shout-balloon mode, and switchable **Office** / **Super-Heroes** 4-direction spritesheets with custom desks.
+  * **Complete Stage I + Template Preview + Dialogue:** left-sidebar configuration form supporting existing template upload/directory or from-scratch template creation with preview & approval, exact chapter count enforcement, and conversational approval gates.
+  * **Advanced Agentic Harness:** live `response.thoughts` & `tool_calls` streaming, 3-cycle self-correction loop (`validation` ↔ `revision`), guaranteed `main.pdf` generation in `.zip` packages, read-only archive bookshelf, and automatic **Cafeteria** break with analog clock on `RESOURCE_EXHAUSTED` / `HTTP 429`.
 
 * **v1.2.0**:
   * **CLI Options & Target Flexibility**: Added support for `--help`, `--version`, `--target <dir>`, initializing directly in the current directory with `.`, folder name validation, automatic `\title{...}` population in `main.tex`, and PT-BR consistency.

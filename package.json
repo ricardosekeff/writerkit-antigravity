@@ -24,7 +24,9 @@
   },
   "scripts": {
     "start": "node bin/cli.js",
-    "test": "node --test"
+    "test": "node --test",
+    "visual": "node visual-app/start.js",
+    "visual:dev": "node visual-app/start.js --dev"
   },
   "keywords": [
     "writerkit",
