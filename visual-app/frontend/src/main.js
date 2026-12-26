@@ -167,8 +167,11 @@ socket.on('BOOK_ARCHIVED', (payload) => {
     hud.setArchivedBooks(next);
     officeScene.setArchivedBooks(next);
   }
-  hud.showNotice('📚 Livro arquivado na prateleira com sucesso!');
+  hud.showNotice('📚 Livro arquivado na prateleira com sucesso! Relatório de Auditoria gerado.');
   appendEventToLog(payload);
+  if (payload.book && (payload.book.hasAuditReport || payload.book.auditReportUrl)) {
+    hud.openAuditReportModal(payload.book);
+  }
 });
 
 socket.on('COFFEE_BREAK_START', (payload) => {

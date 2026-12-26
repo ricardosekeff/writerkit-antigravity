@@ -47,6 +47,7 @@ class EventBus:
         self._subscribers: Set[Callable[[Dict[str, Any]], Coroutine[Any, Any, None]]] = set()
         self._max_logs = max_logs
         self.logs: List[Dict[str, Any]] = []
+        self.audit_timeline: List[Dict[str, Any]] = []
         self.agents: Dict[str, Dict[str, Any]] = {
             aid: {
                 "id": aid,
@@ -100,6 +101,9 @@ class EventBus:
             self.logs.append(payload)
             if len(self.logs) > self._max_logs:
                 self.logs = self.logs[-self._max_logs :]
+            self.audit_timeline.append(payload)
+        elif event_type == "AGENT_STATE" and payload.get("task"):
+            self.audit_timeline.append(payload)
 
         dead: List[Callable[[Dict[str, Any]], Coroutine[Any, Any, None]]] = []
         for sub in list(self._subscribers):
@@ -167,11 +171,15 @@ class EventBus:
             }
         )
 
+    def clear_audit_timeline(self) -> None:
+        self.audit_timeline.clear()
+
     async def ask_user(
         self,
         question: str,
         context: str = "",
         template_preview: Optional[Dict[str, Any]] = None,
+        inspection: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Pause orchestration until the user sends a USER_REPLY."""
         loop = asyncio.get_running_loop()
@@ -186,6 +194,7 @@ class EventBus:
             "question": question,
             "context": context,
             "templatePreview": template_preview,
+            "inspection": inspection,
         }
 
         await self.emit(
@@ -195,6 +204,7 @@ class EventBus:
                 "question": question,
                 "context": context,
                 "templatePreview": template_preview,
+                "inspection": inspection,
             }
         )
 

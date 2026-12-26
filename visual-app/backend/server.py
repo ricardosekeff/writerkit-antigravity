@@ -272,7 +272,10 @@ class EditorialController:
         if msg_type == "USER_APPROVE_ARCHIVE":
             book_id = data.get("bookId")
             try:
-                archived = self.book_store.archive_desk_book(book_id=book_id)
+                archived = self.book_store.archive_desk_book(
+                    book_id=book_id,
+                    audit_events=list(self.event_bus.audit_timeline),
+                )
             except (ArchivedBookReadOnlyError, BookNotFoundError) as exc:
                 await self.event_bus.system_notice(str(exc), level="warning")
                 return
@@ -340,6 +343,40 @@ def create_app(
             media_type="application/zip",
             filename=f"{book_id}.zip",
         )
+
+    @app.get("/api/books/{book_id}/pdf")
+    async def view_book_pdf(book_id: str) -> FileResponse:
+        pdf_path = controller.book_store.get_pdf_path(book_id)
+        if pdf_path is None or not pdf_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"PDF compilado do livro '{book_id}' não disponível. Instale um ambiente TeX (TeX Live / MiKTeX) para compilar.",
+            )
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'inline; filename="{book_id}.pdf"'},
+        )
+
+    @app.get("/api/books/{book_id}/audit-report")
+    async def get_audit_report(book_id: str, download: int = 0) -> Any:
+        report_path = controller.book_store.get_audit_report_path(book_id)
+        if report_path is None or not report_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Relatório de auditoria do livro '{book_id}' não encontrado.",
+            )
+        if download:
+            return FileResponse(
+                path=str(report_path),
+                media_type="text/markdown; charset=utf-8",
+                filename=f"{book_id}-audit-report.md",
+            )
+        return {
+            "bookId": book_id,
+            "markdown": report_path.read_text(encoding="utf-8", errors="replace"),
+            "downloadUrl": f"/api/books/{book_id}/audit-report?download=1",
+        }
 
     @app.websocket("/ws")
     async def websocket_endpoint(websocket: WebSocket) -> None:

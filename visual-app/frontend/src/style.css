@@ -593,6 +593,125 @@ body {
   white-space: pre;
 }
 
+/* Modal de Inspeção Integral e Relatório de Auditoria */
+.inspection-md-box {
+  background: rgba(8, 15, 31, 0.9);
+  border: 2px solid var(--rpg-border-mid);
+  border-radius: 6px;
+  padding: 14px 16px;
+  max-height: 58vh;
+  overflow-y: auto;
+}
+
+.inspection-md-box table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+  font-size: 0.82rem;
+}
+
+.inspection-md-box th,
+.inspection-md-box td {
+  border: 1px solid rgba(184, 139, 74, 0.4);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.inspection-md-box th {
+  background: rgba(244, 197, 66, 0.14);
+  color: var(--gold);
+}
+
+.inspection-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.inspection-figure {
+  background: #080f1f;
+  border: 1px solid var(--rpg-border-mid);
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.inspection-figure img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 4px;
+}
+
+.inspection-figure figcaption {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Modal Simulador de Livro Aberto (PDF Online) */
+.book-simulator-stage {
+  background: radial-gradient(circle at center, #3b2a1e 0%, #1d140e 100%);
+  border: 2px solid #7c5636;
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+
+.book-simulator-binding {
+  background: linear-gradient(135deg, #5e3824 0%, #3d2215 100%);
+  border: 3px solid #b88b4a;
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65);
+}
+
+.book-simulator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px 8px;
+  font-size: 0.82rem;
+  color: #f6e7c8;
+}
+
+.book-simulator-page-wrap {
+  position: relative;
+  background: #fbf7ec;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 18px rgba(92, 66, 36, 0.35),
+    0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.book-simulator-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(60, 35, 16, 0.45) 0%, rgba(60, 35, 16, 0) 100%);
+  z-index: 2;
+}
+
+.book-pdf-iframe {
+  display: block;
+  width: 100%;
+  height: 58vh;
+  border: none;
+  background: #fbf7ec;
+}
+
+.book-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Feed de Mensagens em Markdown */
 .messages-header {
   padding-bottom: 4px;

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 import json
 from typing import Any, Dict, Optional
 
@@ -11,8 +12,10 @@ from events import EventBus
 from orchestrator import (
     build_default_custom_template,
     build_initial_memory,
+    build_main_tex_from_template,
     extract_latex_dna_from_files,
     load_template_from_local_path,
+    stage_template_in_project,
 )
 
 
@@ -56,9 +59,14 @@ class DemoSimulator:
         config: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Run the complete demo choreography and deliver a real LaTeX .zip on the Boss's desk."""
+        self.event_bus.clear_audit_timeline()
         cfg = config or {}
         book_topic = (str(cfg.get("bookTitle") or topic or "Arquitetura de Sistemas Agênticos em Python")).strip()
         book_title = book_topic if len(book_topic) <= 72 else f"{book_topic[:69]}..."
+
+        project_dir = self.book_store.init_project_workspace(book_title)
+        demo_template_local_path = str(cfg.get("templatePath") or "").strip() or None
+        demo_template_info: Dict[str, Any] = {}
 
         await self.event_bus.set_agent_state(
             "boss", "WORKING_AT_DESK", f"Recebendo pedido: {book_title}"
@@ -93,7 +101,8 @@ class DemoSimulator:
 
         if template_mode == "create":
             demo_template_files = build_default_custom_template(book_title, demo_mem)
-            dna = extract_latex_dna_from_files(demo_template_files)
+            demo_template_info = stage_template_in_project(project_dir, demo_template_files)
+            dna = demo_template_info["dna"]
             await self.event_bus.send_agent_message(
                 "setup",
                 "boss",
@@ -120,6 +129,10 @@ class DemoSimulator:
                 },
             )
         else:
+            if demo_template_files:
+                demo_template_info = stage_template_in_project(
+                    project_dir, demo_template_files, template_local_path=demo_template_local_path
+                )
             await self.event_bus.send_agent_message(
                 "setup",
                 "boss",
@@ -194,15 +207,26 @@ class DemoSimulator:
         await self.event_bus.set_agent_state("planning", "IDLE_AT_DESK", "")
         await self._pause(0.7)
 
+        demo_syllabus_md = (
+            f"### Ementa Completa — {book_title}\n\n"
+            "1. **Capítulo 1 — Fundamentos e Pilares da Arquitetura Agêntica**\n"
+            "   - Objetivos: compreender papéis, memória estruturada e orquestração.\n"
+            "2. **Capítulo 2 — Orquestração, Memória e Ferramentas em Python**\n"
+            "   - Objetivos: implementar exemplos validados em Python com mapeamento `literate`.\n"
+            "3. **Capítulo 3 — Validação, Revisão Contínua e Publicação LaTeX**\n"
+            "   - Objetivos: aplicar checklist oficial, `reference_checker.py` e empacotamento."
+        )
         user_reply = await self.event_bus.ask_user(
             question=(
-                f"A ementa de 3 capítulos para '{book_title}' ficou pronta:\n"
-                f"1) Fundamentos e Pilares\n"
-                f"2) Orquestração e Código em Python\n"
-                f"3) Validação e Publicação LaTeX\n\n"
-                "Você aprova esta ementa ou gostaria de incluir algum ajuste?"
+                f"{demo_syllabus_md}\n\n"
+                "**Você aprova esta ementa ou gostaria de incluir algum ajuste?**"
             ),
             context=syllabus_summary,
+            inspection={
+                "title": f"📑 Ementário Completo — {book_title}",
+                "kind": "syllabus",
+                "markdown": demo_syllabus_md,
+            },
         )
 
         await self.event_bus.system_notice(
@@ -332,11 +356,14 @@ class DemoSimulator:
         await self._pause(1.0)
 
         # 5. Build real compilable LaTeX project and deliver to Boss's desk
-        files_dict = self._build_demo_latex_project(book_title, user_reply)
+        files_dict = self._build_demo_latex_project(
+            book_title, user_reply, template_info=demo_template_info
+        )
         book = self.book_store.create_book_package(
             title=book_title,
             summary=f"Livro completo em LaTeX (3 capítulos). Nota de aprovação: {user_reply[:80]}",
             files_dict=files_dict,
+            project_dir=project_dir,
         )
 
         await self.event_bus.send_agent_message(
@@ -414,13 +441,21 @@ class DemoSimulator:
         try:
             memory_data = json.loads(files_dict.get("memory/memory.json", "{}"))
         except json.JSONDecodeError:
-            memory_data = {}
-        revisions = memory_data.get("revisions", [])
-        if not isinstance(revisions, list):
-            revisions = []
-        revisions.append({"version": next_version, "comment": comment})
-        memory_data["revisions"] = revisions
-        memory_data["version"] = next_version
+            memory_data = build_initial_memory(desk_book["title"], desk_book["title"])
+        dlog = memory_data.get("decision_log")
+        if not isinstance(dlog, list):
+            dlog = []
+        dlog.append(
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "phase": f"User Feedback Revision (v{next_version})",
+                "status": "COMPLETED",
+                "notes": f"Feedback aplicado: {comment}",
+            }
+        )
+        memory_data["decision_log"] = dlog
+        if isinstance(memory_data.get("project"), dict):
+            memory_data["project"]["status"] = f"Revisado (v{next_version})"
         files_dict["memory/memory.json"] = json.dumps(
             memory_data, ensure_ascii=False, indent=2
         )
@@ -446,31 +481,44 @@ class DemoSimulator:
         return updated_book
 
     def _build_demo_latex_project(
-        self, title: str, user_approval: str
+        self,
+        title: str,
+        user_approval: str,
+        template_info: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, str]:
         safe_title = _escape_latex(title)
         safe_note = _escape_latex(user_approval)
+        chapter_files = ["chapters/cap01.tex", "chapters/cap02.tex", "chapters/cap03.tex"]
 
-        main_tex = (
-            "\\documentclass[12pt,a4paper]{book}\n"
-            "\\usepackage[utf8]{inputenc}\n"
-            "\\usepackage[T1]{fontenc}\n"
-            "\\usepackage[brazil]{babel}\n"
-            "\\usepackage{listings}\n"
-            "\\usepackage{hyperref}\n"
-            f"\\title{{{safe_title}}}\n"
-            "\\author{Editora Visual WriterKit}\n"
-            "\\date{\\today}\n"
-            "\\begin{document}\n"
-            "\\maketitle\n"
-            "\\tableofcontents\n"
-            "\\input{chapters/cap01}\n"
-            "\\input{chapters/cap02}\n"
-            "\\input{chapters/cap03}\n"
-            "\\bibliographystyle{plain}\n"
-            "\\bibliography{references}\n"
-            "\\end{document}\n"
-        )
+        tpl_main = (template_info or {}).get("main_tex_content")
+        if tpl_main:
+            main_tex = build_main_tex_from_template(
+                tpl_main,
+                title=title,
+                chapter_files=chapter_files,
+                bib_file="references.bib",
+            )
+        else:
+            main_tex = (
+                "\\documentclass[12pt,a4paper]{book}\n"
+                "\\usepackage[utf8]{inputenc}\n"
+                "\\usepackage[T1]{fontenc}\n"
+                "\\usepackage[brazil]{babel}\n"
+                "\\usepackage{listings}\n"
+                "\\usepackage{hyperref}\n"
+                f"\\title{{{safe_title}}}\n"
+                "\\author{Editora Visual WriterKit}\n"
+                "\\date{\\today}\n"
+                "\\begin{document}\n"
+                "\\maketitle\n"
+                "\\tableofcontents\n"
+                "\\input{chapters/cap01}\n"
+                "\\input{chapters/cap02}\n"
+                "\\input{chapters/cap03}\n"
+                "\\bibliographystyle{plain}\n"
+                "\\bibliography{references}\n"
+                "\\end{document}\n"
+            )
 
         cap01_tex = (
             "\\chapter{Fundamentos e Pilares Editoriais}\n"
@@ -495,23 +543,22 @@ class DemoSimulator:
             "e empacotamento final pronto para compilação em LaTeX.\n"
         )
 
-        memory_json = json.dumps(
+        demo_memory = build_initial_memory(title, title)
+        demo_memory["project"]["status"] = "Concluído (Modo Demo)"
+        demo_memory["chapters"] = [
+            {"number": 1, "title": "Fundamentos e Pilares Editoriais", "status": "Published", "validation": "Approved"},
+            {"number": 2, "title": "Orquestração e Exemplos em Python", "status": "Published", "validation": "Approved"},
+            {"number": 3, "title": "Validação, Revisão e Publicação", "status": "Published", "validation": "Approved"},
+        ]
+        demo_memory["decision_log"].append(
             {
-                "project_title": title,
-                "language": "pt-BR",
-                "tone": "Professoral e Técnico",
-                "version": 1,
-                "approval_note": user_approval,
-                "chapters": [
-                    {"id": "cap01", "title": "Fundamentos e Pilares Editoriais", "status": "completed"},
-                    {"id": "cap02", "title": "Orquestração e Exemplos em Python", "status": "completed"},
-                    {"id": "cap03", "title": "Validação, Revisão e Publicação", "status": "completed"},
-                ],
-                "revisions": [],
-            },
-            ensure_ascii=False,
-            indent=2,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "phase": "User Approval Gate",
+                "status": "APPROVED",
+                "notes": f"Aprovação do autor: {user_approval}",
+            }
         )
+        memory_json = json.dumps(demo_memory, ensure_ascii=False, indent=2)
 
         references_bib = (
             "@book{writerkit2026,\n"

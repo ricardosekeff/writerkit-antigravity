@@ -16,10 +16,29 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from book_store import ArchivedBookReadOnlyError, BookNotFoundError, BookStore
+from book_store import (
+    WRITERKIT_PROJECT_DIRS,
+    ArchivedBookReadOnlyError,
+    BookNotFoundError,
+    BookStore,
+)
 from demo_simulator import DemoSimulator
 from events import EventBus
-from orchestrator import WriterKitOrchestrator, load_writerkit_skills
+from orchestrator import (
+    WriterKitOrchestrator,
+    build_atomic_correction_plan,
+    build_initial_memory,
+    build_main_tex_from_template,
+    extract_balanced_blocks,
+    extract_clean_main_tex,
+    extract_latex_dna_from_files,
+    load_writerkit_skills,
+    sanitize_chapter_latex,
+    split_latex_chapters,
+    stage_template_in_project,
+    validate_latex_structure,
+    validate_memory_schema,
+)
 from server import EditorialController
 
 
@@ -106,6 +125,367 @@ class TestBookStore(unittest.TestCase):
         with self.assertRaises(BookNotFoundError):
             self.store.archive_desk_book()
 
+    def test_book_saved_in_workspace_named_folder_with_writerkit_structure(self) -> None:
+        book = self.store.create_book_package(
+            title="Aprendizado de Máquina I",
+            summary="Livro completo",
+            files_dict={
+                "main.tex": "\\documentclass{book}\n\\begin{document}\n\\input{chapters/cap01}\n\\end{document}\n",
+                "chapters/cap01.tex": "\\chapter{Introdução}\nConteúdo real.\n",
+                "memory/memory.json": json.dumps({"project": {"title": "Aprendizado de Máquina I"}}),
+                "references.bib": "@book{ref1, title={ML}, year={2026}}\n",
+            },
+        )
+
+        expected_dir = self.workspace / "Aprendizado de Máquina I"
+        self.assertTrue(expected_dir.is_dir())
+        self.assertEqual(book["folderName"], "Aprendizado de Máquina I")
+        self.assertEqual(Path(book["projectDir"]), expected_dir)
+
+        for folder in WRITERKIT_PROJECT_DIRS:
+            self.assertTrue((expected_dir / folder).is_dir(), f"Pasta obrigatória ausente: {folder}")
+
+    def test_template_isolation_faithful_main_tex_and_no_logs(self) -> None:
+        project_dir = self.store.init_project_workspace("Aprendizado de Máquina I")
+        lapec_template = {
+            "LapecBook/lapecbook.cls": (
+                "\\NeedsTeXFormat{LaTeX2e}\n"
+                "\\ProvidesClass{lapecbook}\n"
+                "\\LoadClass{book}\n"
+                "\\input{colors.tex}\n"
+                "\\newcommand{\\tsbook}[8]{\\title{#1}}\n"
+            ),
+            "LapecBook/colors.tex": "\\definecolor{primaryMC}{HTML}{182848}\n",
+            "LapecBook/apt.tex": (
+                "\\documentclass{lapecbook}\n"
+                "\\begin{document}\n"
+                "\\tsbook{Titulo Antigo}{Autor}{Autor}{2024}{x}{y}{0.0}{IFPI}\n"
+                "\\input{Capitulos/01_intro}\n"
+                "\\input{Capitulos/02_outro}\n"
+                "\\printbibliography{}\n"
+                "\\printindex\n"
+                "\\end{document}\n"
+            ),
+            "LapecBook/Capitulos/01_intro.tex": "\\chapter{Exemplo do Template}\n",
+            "LapecBook/Old/velho.tex": "% arquivo antigo do template\n",
+        }
+
+        info = stage_template_in_project(project_dir, lapec_template)
+        self.assertEqual(info["document_class"], "lapecbook")
+
+        # Template files stay strictly under templates/, NEVER mixed at project root or chapters/
+        self.assertTrue((project_dir / "templates" / "LapecBook" / "lapecbook.cls").exists())
+        self.assertTrue((project_dir / "templates" / "LapecBook" / "Capitulos" / "01_intro.tex").exists())
+        self.assertFalse((project_dir / "LapecBook").exists())
+        self.assertFalse((project_dir / "Capitulos").exists())
+        self.assertFalse((project_dir / "apt.tex").exists())
+        self.assertFalse((project_dir / "chapters" / "01_intro.tex").exists())
+
+        # Only .cls/.sty and referenced style helpers (colors.tex) are placed in configs/
+        self.assertTrue((project_dir / "configs" / "lapecbook.cls").exists())
+        self.assertTrue((project_dir / "configs" / "colors.tex").exists())
+        self.assertFalse((project_dir / "configs" / "01_intro.tex").exists())
+
+        # Agent Markdown audit log is NEVER turned into a chapter or embedded in main.tex
+        fake_log = (
+            "A auto-correção do **Ciclo 2** foi concluída.\n\n"
+            "### Correções Aplicadas\n"
+            "- Referências validadas em [memory.json](file:///tmp/memory.json) (`UPDATE_CHAPTER_STATE`).\n"
+            "- Reference Checker (`scripts/reference_checker.py`): VERIFICADA_E_VALIDA.\n"
+        )
+        self.assertEqual(split_latex_chapters(fake_log, "Aprendizado de Máquina I"), {})
+
+        bus = EventBus()
+        orch = WriterKitOrchestrator(bus, self.store)
+        chapters = {
+            "chapters/chapter01.tex": "\\chapter{Fundamentos de ML}\nTexto real do capítulo 1.\n",
+            "chapters/chapter02.tex": "\\chapter{Regressão}\nTexto real do capítulo 2.\n",
+        }
+        files = orch._build_latex_files(
+            title="Aprendizado de Máquina I",
+            chapters_dict=chapters,
+            references_bib="@book{bishop2006, title={PRML}, year={2006}}\n",
+            memory={"project": {"title": "Aprendizado de Máquina I"}},
+            template_files=lapec_template,
+            template_info=info,
+        )
+
+        # main.tex faithfully follows lapecbook template and has ZERO logs
+        main_tex = files["main.tex"]
+        self.assertIn("\\documentclass{lapecbook}", main_tex)
+        self.assertIn("\\tsbook{Aprendizado de Máquina I}", main_tex)
+        self.assertIn("\\input{chapters/chapter01}", main_tex)
+        self.assertIn("\\input{chapters/chapter02}", main_tex)
+        self.assertNotIn("Capitulos/01_intro", main_tex)
+        self.assertIn("\\printbibliography{}", main_tex)
+        self.assertIn("\\printindex", main_tex)
+        self.assertNotIn("Correções Aplicadas", main_tex)
+        self.assertNotIn("STATUS:", main_tex)
+
+        # Root of files dict does NOT contain LapecBook/ mixed in
+        self.assertFalse(any(k.startswith("LapecBook/") for k in files.keys()))
+        self.assertTrue(any(k.startswith("templates/LapecBook/") for k in files.keys()))
+
+        # extract_clean_main_tex strips leading/trailing log chatter
+        noisy_main = f"### Relatório Final\nTudo pronto!\n```latex\n{main_tex}```\nSTATUS: PASSED"
+        cleaned = extract_clean_main_tex(noisy_main)
+        self.assertIsNotNone(cleaned)
+        assert cleaned is not None
+        self.assertTrue(cleaned.startswith("\\documentclass{lapecbook}"))
+        self.assertTrue(cleaned.endswith("\\end{document}\n"))
+        self.assertNotIn("Relatório Final", cleaned)
+        self.assertNotIn("STATUS: PASSED", cleaned)
+
+        # build_main_tex_from_template helper check
+        rebuilt = build_main_tex_from_template(
+            lapec_template["LapecBook/apt.tex"],
+            "Aprendizado de Máquina I",
+            ["chapters/cap01.tex"],
+        )
+        self.assertIn("\\documentclass{lapecbook}", rebuilt)
+        self.assertIn("\\input{chapters/cap01}", rebuilt)
+
+    def test_revision_sync_fixes_text_only_provider_and_template_gate(self) -> None:
+        project_dir = self.store.init_project_workspace("Como instalar Ollama + Llama")
+        lapec_template = {
+            "LapecBook/lapecbook.cls": (
+                "\\ProvidesClass{lapecbook}\n"
+                "\\newenvironment{summary}{}{}\n"
+                "\\newenvironment{definition}{}{}\n"
+            ),
+            "LapecBook/Old/tstextbook_old.cls": "\\ProvidesClass{tstextbook_old}\n",
+            "LapecBook/apt.tex": "\\documentclass{lapecbook}\n\\begin{document}\n\\input{Capitulos/01_intro}\n\\end{document}\n",
+            "LapecBook/Capitulos/01_intro.tex": "\\chapter{Intro}\n\\begin{summary}Exemplo.\\end{summary}\n",
+        }
+        info = stage_template_in_project(project_dir, lapec_template)
+        # Old/ .cls must NOT pollute configs/
+        self.assertTrue((project_dir / "configs" / "lapecbook.cls").exists())
+        self.assertFalse((project_dir / "configs" / "tstextbook_old.cls").exists())
+        self.assertIn("\\begin{summary}", info["sample_chapter_excerpt"])
+
+        # Seed broken chapter & bib on disk (simulating pre-revision state from Ollama)
+        broken_chap = (
+            "\\chapter{Introdução}\n"
+            "\\INPUTCODE{ollama-install}\n"
+            "Veja \\cite{fake_key}.\n"
+            "\\end{document}\n"
+        )
+        broken_bib = "@misc{other, title={X}, year={2024}}\n"
+        (project_dir / "chapters" / "cap01.tex").write_text(broken_chap, encoding="utf-8")
+        (project_dir / "references.bib").write_text(broken_bib, encoding="utf-8")
+
+        ok_before, issues_before = validate_latex_structure(
+            {"chapters/cap01.tex": broken_chap},
+            template_info=info,
+            bib_content=broken_bib,
+        )
+        self.assertFalse(ok_before)
+        joined_issues = "\n".join(issues_before)
+        self.assertIn("placeholders não substituídos", joined_issues)
+        self.assertIn("\\end{document}", joined_issues)
+        self.assertIn("fake_key", joined_issues)
+        self.assertIn("Template não seguido", joined_issues)
+
+        # Simulate text-only Revision response (does NOT touch disk directly)
+        before_mtimes = WriterKitOrchestrator._snapshot_project_mtimes(project_dir)
+        revision_reply = (
+            "=== FILE: chapters/cap01.tex ===\n"
+            "\\chapter{Introdução ao Ollama}\n"
+            "\\begin{summary}\nResumo do capítulo seguindo o template.\n\\end{summary}\n"
+            "\\begin{lstlisting}[language=Python]\nprint('ok')\n\\end{lstlisting}\n"
+            "Referência verificada \\cite{touvron2023llama}.\n"
+            "=== FILE: references.bib ===\n"
+            "@article{touvron2023llama,\n"
+            "  title={LLaMA: Open and Efficient Foundation Language Models},\n"
+            "  author={Touvron, Hugo},\n"
+            "  year={2023},\n"
+            "  url={https://arxiv.org/abs/2302.13971}\n"
+            "}\n"
+        )
+        updated_chaps, updated_bib = WriterKitOrchestrator._sync_chapters_after_agent(
+            project_dir,
+            before_mtimes,
+            revision_reply,
+            {"chapters/cap01.tex": broken_chap},
+            broken_bib,
+            "Como instalar Ollama + Llama",
+        )
+
+        # Disk AND memory must now contain the corrected files!
+        self.assertIn("\\begin{summary}", updated_chaps["chapters/cap01.tex"])
+        self.assertNotIn("\\INPUTCODE", updated_chaps["chapters/cap01.tex"])
+        self.assertNotIn("\\end{document}", updated_chaps["chapters/cap01.tex"])
+        self.assertIn("touvron2023llama", updated_bib)
+        self.assertEqual(
+            (project_dir / "chapters" / "cap01.tex").read_text(encoding="utf-8"),
+            updated_chaps["chapters/cap01.tex"],
+        )
+
+        # Validation gate now PASSES 100%
+        ok_after, issues_after = validate_latex_structure(
+            updated_chaps,
+            template_info=info,
+            bib_content=updated_bib,
+        )
+        self.assertTrue(ok_after, f"Esperava validação aprovada, mas retornou: {issues_after}")
+
+        # sanitize_chapter_latex strips stray document wrappers
+        self.assertEqual(
+            sanitize_chapter_latex("\\documentclass{lapecbook}\n\\begin{document}\n\\chapter{A}\n\\end{document}\n"),
+            "\\chapter{A}\n",
+        )
+
+    def test_sync_works_identically_for_sdk_agy_disk_and_hybrid_modes(self) -> None:
+        project_dir = self.store.init_project_workspace("Livro Multi Provedor")
+        cap1 = project_dir / "chapters" / "cap01.tex"
+        cap2 = project_dir / "chapters" / "cap02.tex"
+        bib = project_dir / "references.bib"
+        cap1.write_text("\\chapter{Velho 1}\n", encoding="utf-8")
+        cap2.write_text("\\chapter{Velho 2}\n", encoding="utf-8")
+        bib.write_text("@book{old, title={Old}, year={2020}}\n", encoding="utf-8")
+
+        before = WriterKitOrchestrator._snapshot_project_mtimes(project_dir)
+
+        # Simulate Antigravity SDK / agy CLI hybrid turn:
+        # - cap01.tex is edited directly on disk (with a newer mtime)
+        # - cap02.tex and references.bib are returned in text
+        # - agent chat reply also includes a Markdown summary log that must be ignored for cap01
+        cap1.write_text("\\documentclass{lapecbook}\n\\begin{document}\n\\chapter{Novo 1 no Disco}\n\\end{document}\n", encoding="utf-8")
+        os.utime(cap1, ns=(before["chapters/cap01.tex"] + 10_000_000, before["chapters/cap01.tex"] + 10_000_000))
+
+        hybrid_reply = (
+            "### Correções Aplicadas\n"
+            "Editei `chapters/cap01.tex` no disco.\n\n"
+            "=== FILE: chapters/cap02.tex ===\n"
+            "\\chapter{Novo 2 em Texto}\nConteúdo atualizado.\n"
+            "=== FILE: references.bib ===\n"
+            "@book{newref, title={New Ref}, year={2025}}\n"
+        )
+        chaps, out_bib = WriterKitOrchestrator._sync_chapters_after_agent(
+            project_dir,
+            before,
+            hybrid_reply,
+            {"chapters/cap01.tex": "\\chapter{Velho 1}\n", "chapters/cap02.tex": "\\chapter{Velho 2}\n"},
+            "@book{old, title={Old}, year={2020}}\n",
+            "Livro Multi Provedor",
+        )
+
+        # cap01 came from disk AND had illegal \documentclass/\begin/\end{document} sanitized
+        self.assertEqual(chaps["chapters/cap01.tex"], "\\chapter{Novo 1 no Disco}\n")
+        self.assertEqual(cap1.read_text(encoding="utf-8"), "\\chapter{Novo 1 no Disco}\n")
+        # cap02 came from text AND was persisted to disk
+        self.assertIn("Novo 2 em Texto", chaps["chapters/cap02.tex"])
+        self.assertIn("Novo 2 em Texto", cap2.read_text(encoding="utf-8"))
+        # references.bib came from text AND was persisted to disk
+        self.assertIn("newref", out_bib)
+        self.assertIn("newref", bib.read_text(encoding="utf-8"))
+
+    def test_full_writerkit_parity_gates_and_schema(self) -> None:
+        # 1. Balanced \lstset extraction + doc-comment guidelines parity with src/templateProcessor.js
+        sty = (
+            "% Comentário explicando o comando destaque\n"
+            "\\newcommand{\\destaque}[1]{\\textbf{#1}}\n"
+            "\\lstset{\n"
+            "  basicstyle=\\ttfamily,\n"
+            "  literate={á}{{\\'a}}1 {ç}{{\\c{c}}}1\n"
+            "}\n"
+        )
+        blocks = extract_balanced_blocks(sty, "lstset")
+        self.assertEqual(len(blocks), 1)
+        self.assertIn("literate={á}{{\\'a}}1", blocks[0])
+        dna = extract_latex_dna_from_files({"configs/style.sty": sty})
+        self.assertTrue(any("Referente a \\destaque:" in g for g in dna["guidelines"]))
+        self.assertIn("basicstyle=\\ttfamily", dna["listings_config"])
+
+        # 2. Strict memory.schema.json validation (additionalProperties: false)
+        mem = build_initial_memory(
+            "Livro Rigoroso",
+            "Livro Rigoroso",
+            config={
+                "hasCode": False,
+                "bibliographyTypes": ["Livros", "Artigos Científicos"],
+                "writingDensity": "Denso (entre 10 e 15 páginas por capítulo)",
+            },
+        )
+        ok_mem, mem_issues = validate_memory_schema(mem)
+        self.assertTrue(ok_mem, f"memory inicial inválido: {mem_issues}")
+
+        bad_mem = {**mem, "extra_forbidden": 123}
+        ok_bad, _ = validate_memory_schema(bad_mem)
+        self.assertFalse(ok_bad)
+
+        # 3. Guardrails: bibliography_types, code_language == Nenhum, broken \ref, writing_density
+        chapters = {
+            "chapters/cap01.tex": (
+                "\\chapter{Teste}\n"
+                "Veja a Figura \\ref{fig:inexistente} e \\cite{site_proibido}.\n"
+                "\\begin{lstlisting}\nprint(1)\n\\end{lstlisting}\n"
+            )
+        }
+        bib = "@online{site_proibido, title={Blog}, year={2025}, url={https://example.com}}\n"
+        ok_gates, gate_issues = validate_latex_structure(chapters, bib_content=bib, memory=mem)
+        self.assertFalse(ok_gates)
+        joined = "\n".join(gate_issues)
+        self.assertIn("Referências cruzadas quebradas", joined)
+        self.assertIn("bibliography_types violado", joined)
+        self.assertIn("code_language definido como 'Nenhum'", joined)
+        self.assertIn("densidade abaixo do esperado", joined)
+
+    def test_tex_missing_notice_audit_report_and_atomic_plan(self) -> None:
+        # 1. When no TeX engine is installed, BookStore reports texInstalled=False with install notice
+        with patch.object(
+            BookStore,
+            "detect_tex_environment",
+            return_value={k: None for k in ("make", "latexmk", "pdflatex", "xelatex", "lualatex", "biber", "bibtex", "makeindex")},
+        ):
+            book = self.store.create_book_package(
+                title="Livro Sem TeX",
+                summary="Teste",
+                files_dict={
+                    "main.tex": "\\documentclass{book}\n\\begin{document}\nOi\n\\end{document}\n",
+                    "chapters/cap01.tex": "\\chapter{Intro}\nTexto.\n",
+                    "memory/memory.json": json.dumps(build_initial_memory("Livro Sem TeX", "Teste")),
+                },
+            )
+            self.assertFalse(book["hasPdf"])
+            self.assertFalse(book["texInstalled"])
+            self.assertIn("TeX", book["pdfCompileNotice"])
+
+        # 2. Archiving generates a full chronological audit_report.md (on disk and inside .zip)
+        sample_events = [
+            {"timestamp": "2026-12-26T19:00:00+00:00", "type": "AGENT_STATE", "agentId": "planning", "task": "Planejando ementa"},
+            {"timestamp": "2026-12-26T19:01:00+00:00", "type": "AGENT_MESSAGE", "from": "planning", "to": "boss", "summary": "Ementa pronta", "fullText": "Ementa completa."},
+            {"timestamp": "2026-12-26T19:02:00+00:00", "type": "USER_REPLY_ACK", "text": "Aprovado!"},
+        ]
+        archived = self.store.archive_desk_book(book["bookId"], audit_events=sample_events)
+        self.assertTrue(archived["hasAuditReport"])
+        report_path = self.store.get_audit_report_path(book["bookId"])
+        self.assertIsNotNone(report_path)
+        assert report_path is not None
+        report_text = report_path.read_text(encoding="utf-8")
+        self.assertIn("Relatório de Auditoria Editorial", report_text)
+        self.assertIn("Ementa pronta", report_text)
+        self.assertIn("Aprovado!", report_text)
+
+        zip_path = self.store.get_zip_path(book["bookId"])
+        assert zip_path is not None
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            self.assertIn("output/audit_report.md", zf.namelist())
+
+        # 3. Atomic correction plan builder generates direct FIX-XX instructions
+        plan = build_atomic_correction_plan(
+            [
+                "chapters/cap01.tex: placeholders não substituídos encontrados (\\INPUTCODE{demo}).",
+                "chapters/cap02.tex: contém \\documentclass, \\begin{document} ou \\end{document} (proibido).",
+            ],
+            "[ref_fake] FALHA_NA_VERIFICACAO",
+        )
+        self.assertIn("FIX-01", plan)
+        self.assertIn("FIX-02", plan)
+        self.assertIn("FIX-03", plan)
+        self.assertIn("chapters/cap01.tex", plan)
+        self.assertIn("references.bib", plan)
+
 
 class TestEventBusAndDemoSimulator(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
@@ -190,7 +570,11 @@ class TestEventBusAndDemoSimulator(unittest.IsolatedAsyncioTestCase):
         files = self.book_store.read_desk_book_files()
         self.assertIn("observabilidade", files["chapters/cap01.tex"])
         memory = json.loads(files["memory/memory.json"])
-        self.assertEqual(memory["version"], 2)
+        schema_ok, schema_issues = validate_memory_schema(memory)
+        self.assertTrue(schema_ok, f"memory.json fora do schema: {schema_issues}")
+        self.assertTrue(
+            any("observabilidade" in str(e.get("notes", "")) for e in memory["decision_log"])
+        )
 
         # Archive book and verify feedback is rejected
         self.book_store.archive_desk_book(book["bookId"])

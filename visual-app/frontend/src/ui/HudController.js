@@ -535,6 +535,16 @@ export class HudController {
       wrap.appendChild(previewBtn);
     }
 
+    // Se houver conteúdo completo para inspeção (ementário, capítulos, imagens, PDF), exibe botão para abrir modal integral
+    if (pending.inspection) {
+      const inspectBtn = this._makeBtn(
+        `🔍 Inspecionar Integralmente (${pending.inspection.title || 'Detalhes'})`,
+        'rpg-btn rpg-btn-gold',
+        () => this.openInspectionModal(pending.inspection, pending.questionId),
+      );
+      wrap.appendChild(inspectBtn);
+    }
+
     const field = document.createElement('div');
     field.className = 'wk-field';
     const label = document.createElement('label');
@@ -648,18 +658,210 @@ export class HudController {
     }
   }
 
+  /**
+   * Modal para inspeção integral de ementário, capítulos, imagens ou PDF apresentados pelo Chefe.
+   */
+  openInspectionModal(inspection, questionId = null) {
+    if (!inspection) return;
+    this._openModal({ icon: '🔍', title: inspection.title || 'Inspeção Integral' });
+
+    if (inspection.markdown) {
+      const mdBox = document.createElement('div');
+      mdBox.className = 'inspection-md-box md-content';
+      mdBox.innerHTML = renderMarkdown(inspection.markdown);
+      this.modalBodyEl.appendChild(mdBox);
+    }
+
+    if (Array.isArray(inspection.images) && inspection.images.length > 0) {
+      const gallery = document.createElement('div');
+      gallery.className = 'inspection-gallery';
+      for (const img of inspection.images) {
+        const fig = document.createElement('figure');
+        fig.className = 'inspection-figure';
+        const el = document.createElement('img');
+        el.src = typeof img === 'string' ? img : img.url;
+        el.alt = typeof img === 'string' ? 'Imagem do livro' : (img.caption || 'Imagem do livro');
+        fig.appendChild(el);
+        if (typeof img !== 'string' && img.caption) {
+          const cap = document.createElement('figcaption');
+          cap.textContent = img.caption;
+          fig.appendChild(cap);
+        }
+        gallery.appendChild(fig);
+      }
+      this.modalBodyEl.appendChild(gallery);
+    }
+
+    if (inspection.pdfUrl) {
+      const iframe = document.createElement('iframe');
+      iframe.className = 'book-pdf-iframe';
+      iframe.src = `${inspection.pdfUrl}#view=FitH`;
+      iframe.title = inspection.title || 'Pré-visualização PDF';
+      this.modalBodyEl.appendChild(iframe);
+    }
+
+    if (Array.isArray(inspection.files) && inspection.files.length > 0) {
+      const tabsRow = document.createElement('div');
+      tabsRow.className = 'template-tabs';
+      const pre = document.createElement('pre');
+      pre.className = 'template-code-view';
+      const code = document.createElement('code');
+      pre.appendChild(code);
+
+      const selectIdx = (idx) => {
+        const f = inspection.files[idx];
+        if (!f) return;
+        code.textContent = f.content || '';
+        Array.from(tabsRow.children).forEach((b, i) => b.classList.toggle('active', i === idx));
+      };
+      inspection.files.forEach((f, idx) => {
+        tabsRow.appendChild(this._makeBtn(f.path, 'rpg-btn rpg-btn-sm', () => selectIdx(idx)));
+      });
+      this.modalBodyEl.append(tabsRow, pre);
+      selectIdx(0);
+    }
+
+    const closeBtn = this._makeBtn('Fechar', 'rpg-btn rpg-btn-secondary', () => this.closeModal());
+    if (questionId) {
+      const approveBtn = this._makeBtn('✅ Aprovar e Continuar', 'rpg-btn rpg-btn-green', () => {
+        this.onSend('USER_REPLY', {
+          questionId,
+          text: 'Aprovado! Pode seguir com a produção.',
+        });
+        this.closeModal();
+      });
+      this.modalFooterEl.append(closeBtn, approveBtn);
+    } else {
+      this.modalFooterEl.appendChild(closeBtn);
+    }
+  }
+
+  /**
+   * Modal simulador de livro aberto para inspecionar o PDF compilado online antes de arquivar.
+   */
+  openBookPdfModal(book) {
+    if (!book) return;
+    const bookId = book.bookId || book.id;
+    const pdfUrl = book.pdfUrl || (bookId ? `/api/books/${encodeURIComponent(bookId)}/pdf` : null);
+    this._openModal({
+      icon: '📖',
+      title: `Leitura do Livro — ${book.title || bookId || 'WriterKit'}`,
+    });
+
+    const stage = document.createElement('div');
+    stage.className = 'book-simulator-stage';
+
+    const cover = document.createElement('div');
+    cover.className = 'book-simulator-binding';
+
+    const headerBar = document.createElement('div');
+    headerBar.className = 'book-simulator-header';
+    const methodLabel = book.pdfCompileMethod && book.pdfCompileMethod !== 'none'
+      ? `Compilado via ${book.pdfCompileMethod}`
+      : 'Compilação LaTeX';
+    headerBar.innerHTML = `<span><strong>${book.title || 'Livro'}</strong> · v${book.version || 1}</span><span>${methodLabel}</span>`;
+    cover.appendChild(headerBar);
+
+    if (book.hasPdf && pdfUrl) {
+      const pageWrap = document.createElement('div');
+      pageWrap.className = 'book-simulator-page-wrap';
+      const spine = document.createElement('div');
+      spine.className = 'book-simulator-spine';
+      const iframe = document.createElement('iframe');
+      iframe.className = 'book-pdf-iframe';
+      iframe.src = `${pdfUrl}#view=FitH&toolbar=1`;
+      iframe.title = `PDF de ${book.title || 'Livro'}`;
+      pageWrap.append(spine, iframe);
+      cover.appendChild(pageWrap);
+    } else {
+      const noticeBox = document.createElement('div');
+      noticeBox.className = 'speech-callout md-content';
+      noticeBox.innerHTML = renderMarkdown(
+        `### ⚠️ PDF não disponível para leitura online\n\n` +
+          `${book.pdfCompileNotice || 'Nenhum ambiente TeX (TeX Live / MiKTeX) foi detectado nesta máquina.'}\n\n` +
+          `Os arquivos fonte LaTeX (\`main.tex\`, \`chapters/\`, \`configs/\`, \`templates/\`) estão prontos para download no pacote \`.zip\`.`,
+      );
+      cover.appendChild(noticeBox);
+    }
+
+    stage.appendChild(cover);
+    this.modalBodyEl.appendChild(stage);
+
+    const closeBtn = this._makeBtn('Fechar', 'rpg-btn rpg-btn-secondary', () => this.closeModal());
+    const dlBtn = this._makeBtn('⬇ Baixar Pacote (.zip)', 'rpg-btn rpg-btn-gold', () => {
+      this._triggerDownload(book);
+    });
+    if (book.hasPdf && pdfUrl) {
+      const openTabBtn = this._makeBtn('↗ Abrir PDF em nova aba', 'rpg-btn', () => {
+        window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+      });
+      this.modalFooterEl.append(closeBtn, openTabBtn, dlBtn);
+    } else {
+      this.modalFooterEl.append(closeBtn, dlBtn);
+    }
+  }
+
+  /**
+   * Modal com o Relatório de Auditoria completo (linha do tempo de todos os agentes).
+   */
+  async openAuditReportModal(book) {
+    if (!book) return;
+    const bookId = book.bookId || book.id;
+    const reportUrl = book.auditReportUrl || (bookId ? `/api/books/${encodeURIComponent(bookId)}/audit-report` : null);
+    this._openModal({
+      icon: '📋',
+      title: `Relatório de Auditoria — ${book.title || bookId || 'Livro'}`,
+    });
+
+    const contentBox = document.createElement('div');
+    contentBox.className = 'inspection-md-box md-content';
+    contentBox.textContent = 'Carregando linha do tempo completa de auditoria...';
+    this.modalBodyEl.appendChild(contentBox);
+
+    const closeBtn = this._makeBtn('Fechar', 'rpg-btn rpg-btn-secondary', () => this.closeModal());
+    const dlReportBtn = this._makeBtn('⬇ Baixar Relatório (.md)', 'rpg-btn rpg-btn-gold', () => {
+      if (!reportUrl) return;
+      const a = document.createElement('a');
+      a.href = `${reportUrl}?download=1`;
+      a.download = `${bookId || 'writerkit'}-audit-report.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+    this.modalFooterEl.append(closeBtn, dlReportBtn);
+
+    if (!reportUrl) {
+      contentBox.textContent = 'Relatório de auditoria indisponível para este livro.';
+      return;
+    }
+    try {
+      const resp = await fetch(reportUrl);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      contentBox.innerHTML = renderMarkdown(data.markdown || '_Relatório vazio._');
+    } catch (err) {
+      contentBox.innerHTML = renderMarkdown(
+        `⚠️ Não foi possível carregar o relatório de auditoria (\`${err.message}\`).`,
+      );
+    }
+  }
+
   _renderBossReviewPanel(book) {
     const bookId = book.bookId || book.id;
     const wrap = document.createElement('div');
     wrap.className = 'wk-form';
 
+    const texWarning = !book.hasPdf && book.pdfCompileNotice
+      ? `\n\n> ⚠️ **Compilação PDF:** ${book.pdfCompileNotice}`
+      : (book.hasPdf ? `\n\n> ✅ **PDF compilado** (${book.pdfCompileMethod || 'LaTeX'}) — clique em **📖 Folhear Livro (PDF)** para inspecionar antes de aprovar.` : '');
+
     const callout = document.createElement('div');
     callout.className = 'speech-callout md-content';
     callout.innerHTML = renderMarkdown(
       `### 📘 Livro pronto sobre a mesa!\n\n` +
-        `**${book.title || 'Sem título'}**\n\n` +
-        `${book.summary || ''}\n\n` +
-        `Você pode baixar o pacote (\`.zip\` com LaTeX + PDF), pedir ajustes à equipe ou encerrar e arquivar na prateleira.`,
+        `**${book.title || 'Sem título'}** (v${book.version || 1})\n\n` +
+        `${book.summary || ''}${texWarning}\n\n` +
+        `Você pode **folhear o PDF**, baixar o pacote (\`.zip\`), pedir ajustes à equipe ou aprovar e arquivar na prateleira (gerando o **Relatório de Auditoria** completo).`,
     );
     wrap.appendChild(callout);
 
@@ -677,11 +879,15 @@ export class HudController {
     const actions = document.createElement('div');
     actions.className = 'wk-actions';
 
-    const downloadBtn = this._makeBtn('⬇ Baixar Livro (.zip + PDF)', 'rpg-btn', () => {
+    const readBookBtn = this._makeBtn('📖 Folhear Livro (PDF)', 'rpg-btn rpg-btn-gold', () => {
+      this.openBookPdfModal(book);
+    });
+
+    const downloadBtn = this._makeBtn('⬇ Baixar Livro (.zip)', 'rpg-btn', () => {
       this._triggerDownload(book);
     });
 
-    const feedbackBtn = this._makeBtn('✏️ Enviar Comentário de Revisão', 'rpg-btn rpg-btn-gold', () => {
+    const feedbackBtn = this._makeBtn('✏️ Enviar Comentário de Revisão', 'rpg-btn', () => {
       const comment = textarea.value.trim();
       if (!comment) {
         this.showNotice('Escreva um comentário antes de pedir revisão.');
@@ -691,14 +897,14 @@ export class HudController {
     });
 
     const archiveBtn = this._makeBtn(
-      '✅ Estou satisfeito — Arquivar na prateleira',
+      '✅ Aprovar e Arquivar (+ Relatório de Auditoria)',
       'rpg-btn rpg-btn-green',
       () => {
         this.onSend('USER_APPROVE_ARCHIVE', { bookId });
       },
     );
 
-    actions.append(downloadBtn, feedbackBtn, archiveBtn);
+    actions.append(readBookBtn, downloadBtn, feedbackBtn, archiveBtn);
     wrap.appendChild(actions);
     this.bossDynamicAreaEl.appendChild(wrap);
   }
@@ -1046,11 +1252,29 @@ export class HudController {
 
         info.append(title, meta);
 
-        const dlBtn = this._makeBtn('⬇ Baixar (.zip)', 'rpg-btn rpg-btn-gold', () => {
+        const cardActions = document.createElement('div');
+        cardActions.className = 'book-card-actions';
+
+        if (book.hasPdf) {
+          const readBtn = this._makeBtn('📖 PDF', 'rpg-btn rpg-btn-sm', () => {
+            this.openBookPdfModal(book);
+          });
+          cardActions.appendChild(readBtn);
+        }
+
+        if (book.hasAuditReport || book.auditReportUrl) {
+          const auditBtn = this._makeBtn('📋 Auditoria', 'rpg-btn rpg-btn-sm', () => {
+            this.openAuditReportModal(book);
+          });
+          cardActions.appendChild(auditBtn);
+        }
+
+        const dlBtn = this._makeBtn('⬇ .zip', 'rpg-btn rpg-btn-sm rpg-btn-gold', () => {
           this._triggerDownload(book);
         });
+        cardActions.appendChild(dlBtn);
 
-        card.append(info, dlBtn);
+        card.append(info, cardActions);
         this.modalBodyEl.appendChild(card);
       }
     }
