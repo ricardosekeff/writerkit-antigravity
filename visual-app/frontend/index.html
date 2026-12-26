@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual WriterKit — Editora 16-bit</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Barra HUD Superior 16-bit -->
+      <header id="hud-bar" class="rpg-bar">
+        <div class="hud-group hud-brand">
+          <span class="brand-icon" aria-hidden="true">📖</span>
+          <span class="brand-title">Visual WriterKit</span>
+          <span id="ws-status" class="status-pill status-connecting" title="Status da conexão WebSocket">
+            <span class="status-dot"></span>
+            <span id="ws-status-text">Conectando...</span>
+          </span>
+        </div>
+
+        <div class="hud-group hud-controls">
+          <label class="hud-label" for="mode-select">Modo:</label>
+          <select id="mode-select" class="rpg-select" title="Alternar entre Demo, Antigravity SDK, agy CLI e Ollama Local">
+            <option value="demo">🎭 Demo</option>
+            <option value="sdk">⚡ Antigravity SDK</option>
+            <option value="agy">🖥️ Antigravity CLI (agy)</option>
+            <option value="ollama">🦙 Ollama (IA Local)</option>
+          </select>
+
+          <span id="ollama-model-wrap" class="hud-group hidden">
+            <label class="hud-label" for="ollama-model-select">Modelo:</label>
+            <select id="ollama-model-select" class="rpg-select" title="Selecionar modelo local instalado no Ollama"></select>
+          </span>
+
+          <label class="hud-label" for="theme-select">Personagens:</label>
+          <select id="theme-select" class="rpg-select" title="Escolher temática dos personagens">
+            <option value="office">🏢 Escritório</option>
+            <option value="heroes">🦸 Super-Heróis</option>
+          </select>
+
+          <div class="speed-control" role="group" aria-label="Velocidade da simulação">
+            <span class="hud-label">Vel:</span>
+            <button type="button" class="rpg-btn speed-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="rpg-btn speed-btn active" data-speed="1">1x</button>
+            <button type="button" class="rpg-btn speed-btn" data-speed="1.5">1.5x</button>
+            <button type="button" class="rpg-btn speed-btn" data-speed="2">2x</button>
+            <button type="button" class="rpg-btn speed-btn" data-speed="3">3x</button>
+          </div>
+
+          <button
+            type="button"
+            id="btn-lazy-boss"
+            class="rpg-btn"
+            aria-pressed="false"
+            title="Quando ativo, o Chefe não sai da mesa e grita pelos agentes para virem até sua sala"
+          >
+            😴 Chefe Preguiçoso: OFF
+          </button>
+
+          <button
+            type="button"
+            id="btn-test-coffee"
+            class="rpg-btn"
+            title="Simular RESOURCE_EXHAUSTED e enviar a equipe para a Cafeteria (20s)"
+          >
+            ☕ Cafeteria
+          </button>
+
+          <button type="button" id="btn-bookshelf" class="rpg-btn rpg-btn-gold" title="Abrir prateleira de livros arquivados">
+            📚 Prateleira (<span id="shelf-count">0</span>)
+          </button>
+        </div>
+      </header>
+
+      <!-- Layout Principal: Lateral Esquerda (Mensagens MD + Setup do Chefe) + Escritório Phaser -->
+      <div id="workspace-layout">
+        <aside id="left-sidebar" class="left-sidebar" aria-label="Painel do Chefe e Mensagens">
+          <div class="sidebar-tabs" role="tablist">
+            <button type="button" id="tab-boss" class="sidebar-tab active" role="tab" aria-selected="true">
+              👑 Chefe &amp; Setup
+            </button>
+            <button type="button" id="tab-messages" class="sidebar-tab" role="tab" aria-selected="false">
+              💬 Mensagens (<span id="msg-count">0</span>)
+            </button>
+          </div>
+
+          <!-- Painel de Pausa na Cafeteria (RESOURCE_EXHAUSTED) com Relógio de Ponteiros -->
+          <section id="coffee-break-panel" class="coffee-break-panel hidden" aria-live="polite">
+            <div class="coffee-clock-row">
+              <svg class="analog-clock" viewBox="0 0 100 100" aria-label="Relógio analógico">
+                <circle cx="50" cy="50" r="46" class="clock-face" />
+                <circle cx="50" cy="50" r="42" class="clock-ring" />
+                <!-- Marcações 12, 3, 6, 9 -->
+                <line x1="50" y1="10" x2="50" y2="17" class="clock-tick-major" />
+                <line x1="90" y1="50" x2="83" y2="50" class="clock-tick-major" />
+                <line x1="50" y1="90" x2="50" y2="83" class="clock-tick-major" />
+                <line x1="10" y1="50" x2="17" y2="50" class="clock-tick-major" />
+                <text x="50" y="25" text-anchor="middle" class="clock-num">12</text>
+                <text x="77" y="53" text-anchor="middle" class="clock-num">3</text>
+                <text x="50" y="79" text-anchor="middle" class="clock-num">6</text>
+                <text x="23" y="53" text-anchor="middle" class="clock-num">9</text>
+                <!-- Ponteiros -->
+                <line id="clock-hour-hand" x1="50" y1="50" x2="50" y2="27" class="clock-hand-hour" />
+                <line id="clock-minute-hand" x1="50" y1="50" x2="50" y2="18" class="clock-hand-minute" />
+                <line id="clock-second-hand" x1="50" y1="54" x2="50" y2="16" class="clock-hand-second" />
+                <circle cx="50" cy="50" r="3.5" class="clock-center" />
+              </svg>
+              <div class="coffee-clock-info">
+                <div class="coffee-title">☕ Pausa na Cafeteria</div>
+                <div class="coffee-time-now">Hora atual: <strong id="coffee-digital-clock">--:--:--</strong></div>
+                <div class="coffee-countdown">Pausa restante: <strong id="coffee-remaining">--:--</strong></div>
+                <div class="coffee-duration" id="coffee-duration-label">Duração total: --s</div>
+              </div>
+            </div>
+            <div id="coffee-break-message" class="coffee-break-message md-content"></div>
+          </section>
+
+          <!-- Faixa de Streaming de Pensamentos ao vivo -->
+          <section id="live-thought-strip" class="live-thought-strip hidden" aria-live="polite">
+            <div class="live-thought-header">
+              <span class="live-thought-dot" aria-hidden="true"></span>
+              <span id="live-thought-agent" class="live-thought-agent"></span>
+              <span id="live-thought-kind" class="live-thought-kind">Pensando</span>
+            </div>
+            <div id="live-thought-text" class="live-thought-text md-content"></div>
+          </section>
+
+          <!-- Painel de Leitura Imediata (Hover em personagem/balão) — sempre legível em Markdown -->
+          <section id="hover-reader" class="hover-reader hidden" aria-live="polite">
+            <div class="hover-reader-header">
+              <div id="hover-reader-portrait" class="hover-reader-portrait" aria-hidden="true"></div>
+              <div class="hover-reader-meta">
+                <span id="hover-reader-speaker" class="hover-reader-speaker"></span>
+                <span id="hover-reader-badge" class="hover-reader-badge"></span>
+              </div>
+            </div>
+            <div id="hover-reader-body" class="hover-reader-body md-content"></div>
+          </section>
+
+          <!-- Aba 1: Interação e Configuração Completa com o Chefe -->
+          <section id="panel-boss" class="sidebar-panel" role="tabpanel">
+            <div id="boss-dynamic-area"></div>
+          </section>
+
+          <!-- Aba 2: Feed de Mensagens Formatadas em Markdown -->
+          <section id="panel-messages" class="sidebar-panel hidden" role="tabpanel">
+            <div class="messages-header">
+              <span class="messages-hint">Todas as comunicações da redação formatadas em Markdown.</span>
+            </div>
+            <div id="messages-feed" class="messages-feed">
+              <div class="empty-state">Nenhuma mensagem ainda. Configure o livro na aba <strong>Chefe &amp; Setup</strong> para começar.</div>
+            </div>
+          </section>
+        </aside>
+
+        <!-- Área do Jogo 16-bit -->
+        <main id="stage-wrapper">
+          <div id="game-container"></div>
+
+          <!-- Aviso discreto de sistema -->
+          <div id="system-toast" class="rpg-toast hidden" role="status" aria-live="polite"></div>
+
+          <!-- Dica inferior discreta -->
+          <div id="hint-bar" class="hint-bar">
+            <span>💡 Passe o mouse sobre um <strong>personagem</strong> ou <strong>balão</strong> para ler a mensagem formatada na lateral esquerda.</span>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Backdrop e Modal RPG 16-bit (usado para Livro na Mesa e Prateleira) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-box" class="rpg-dialog">
+        <div class="rpg-dialog-header">
+          <div class="dialog-title-wrap">
+            <span id="modal-icon" class="dialog-icon">📘</span>
+            <h2 id="modal-title">Livro</h2>
+          </div>
+          <button type="button" id="modal-close" class="rpg-btn rpg-btn-sm" aria-label="Fechar">✕</button>
+        </div>
+        <div id="modal-body" class="rpg-dialog-body"></div>
+        <div id="modal-footer" class="rpg-dialog-footer"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
